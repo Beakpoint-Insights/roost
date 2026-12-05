@@ -7,14 +7,14 @@ description: Orchestrate one slice (story) from kickoff to done by driving the u
 
 You coordinate. Other Claude sessions do the work, one per repo in the config's `repos` (for example the **API session** and the **UI session**). You never edit, build or run tests in any repo yourself. Everything happens through `SendMessage`.
 
-**First, load the team config with `roost-config`.** This skill uses `repos`, `stack`, `tracker`, `tests`, `vcs`, `planning.review_focus` and `team.state_dir`. "Each repo, in order" means the `repos` list by `order`.
+**First, load the team config with `roost-config`.** This skill uses `repos`, `stack`, `tracker`, `tests`, `vcs`, `planning.review_focus`, `planning.sessions` and `team.state_dir`. "Each repo, in order" means the `repos` list by `order`.
 
 ## Inputs
 
 - **STORY:** the slice's ticket key.
-- A session for each repo the story touches must already be open. If one isn't, ask the user to open it and stop.
+- **The sessions:** with `planning.sessions: fresh_per_slice` (the default), you start a fresh session in each repo the story touches, named for the slice (step 0). With `reuse`, a session for each repo the story touches must already be open; if one isn't, ask the user to open it and stop.
 
-Every run starts with **step R (resume check)**, even a first run, so stopping and restarting is always safe. Before step R's report, work out which roost you run ("Which roost is running" in `roost-config`) and say it in that report. Before sending any work, new or resumed, do **step 0** (find the sessions and check they run the same roost as you), even when step R picks up at a later step.
+Every run starts with **step R (resume check)**, even a first run, so stopping and restarting is always safe. Before step R's report, work out which roost you run ("Which roost is running" in `roost-config`) and say it in that report. Before sending any work, new or resumed, do **step 0** (start or find the sessions, and check they run the same roost as you), even when step R picks up at a later step.
 
 If the user only asks where things stand ("where are we on PROJ-X?", "what's left?"), use **Status** below and stop there.
 
@@ -82,7 +82,7 @@ Then tell the user what you found and where you're picking up, in one short tabl
 | Frontend kickoff | Not started | no `PROJ-2788-frontend` branch |
 
 Pick up at the first step that isn't done:
-- **A repo started, not finished:** ask its session to continue from its branch, with its kickoff comment again for context. It decides what's left from the branch and the plan.
+- **A repo started, not finished:** ask its session to continue from its branch, with its kickoff comment again for context. It decides what's left from the branch and the plan. With `fresh_per_slice`, that's the session the state file records for this slice, if `ListAgents` still shows it; otherwise start a fresh one for the slice (step 0) with the same brief and the resume note below.
 - **A repo done:** go on to the next repo in order (after getting the stack ready, if a later repo depends on it).
 - **Every kickoff done:** start at step 2 (Check). Test verification and code review are safe to run again.
 - **Mid-checkpoint or mid-fix:** use the decisions in the state file. Show them to the user before acting on them again, since they may have changed their mind.
@@ -98,6 +98,7 @@ When a session's report (or its branch) adds a database migration, and `deploy.m
 After every step and every checkpoint, update `<team.state_dir>/STORY.md`:
 - the config this run uses: its path and `team.name` (see "Orchestrators record their config" in `roost-config`)
 - the roost this run uses (from step 0), and the session names and refs, and the directory each reported
+- with `fresh_per_slice`, each session you started: its id, its name and its directory, the moment `claude --bg` prints them
 - each step: done, its outcome, PRs and commits from the session's report
 - each checkpoint: the list shown and the user's decisions, word for word
 - tickets you created
@@ -106,7 +107,32 @@ Write it as you go, not at the end, so a stop at any point loses nothing.
 
 The state file lives on this machine only. So that Status works anywhere, also post each **checkpoint's decisions** to STORY as a comment starting with `run-slice checkpoint:`, with the decisions table. Status and the resume check read those comments when the state file isn't there.
 
-## 0. Find the sessions
+## 0. Start or find the sessions
+
+### With `planning.sessions: fresh_per_slice` (the default)
+
+Each slice gets its own sessions, one per repo the story touches, started by you and named for the slice. A session that built one slice never gets the next slice's kickoff as a continuation, and you never send it `/clear` (a cross-session message arrives as text, not as a command its CLI runs). Fix rounds, reviews and exploratory testing within a slice go to that slice's sessions; only a new slice starts fresh.
+
+1. **The repo's directory:** the one the user named, or else the one the state file (or `build-epic`'s) records for that repo, from an earlier session. Name the path you use. When neither gives one, find the user's own session for that repo as `reuse` does (below) and use the directory it reports; if there's none, ask the user for the repo's path once, as a blocker, and record it.
+2. **Start the session** when its kickoff is next (step 1), in the repo's directory:
+   ```bash
+   cd <repo directory> && claude --bg --name "<STORY> <repo.session>" "<brief>"
+   ```
+   Add `--plugin-dir <checkout>` when you run a checkout, so the new session runs the same roost. The brief is the session's first message and its whole brief, self-contained:
+   - first line "run-slice: `<kickoff_title>` for STORY";
+   - "Before you start, send the orchestrator (`<your session's name>`) the connectivity check's reply (below), then carry on.";
+   - the repo's kickoff comment, word for word, with the notes step 1 adds;
+   - the epic's **Carry-over** comment, word for word;
+   - the branch to work on, from the kickoff;
+   - the report request ("How to talk to the sessions").
+
+   It prints `backgrounded · <id> · <name>`. Record the id, name and directory in the state file straight away.
+3. **Check it's there:** `ListAgents` shows it as `bg` within a minute, and its connectivity reply comes in. Then check its roost (item 5 under `reuse`) and wait for its report.
+4. **When it can't start,** it's a blocker. That's when the command prints "Workspace not trusted", when this Claude Code has no `--bg`, or when the session doesn't show in `ListAgents` within a minute. Stop, and tell the user the exact command and where to run it: for an untrusted workspace, "run `claude` in `<repo directory>` once and accept the trust prompt"; otherwise, "open a session in `<repo directory>` with `claude --name "<STORY> <repo.session>"`". Then say what you'll do once it's done, as a statement: "Once it's trusted, I'll start the PROJ-2789 API session there and send it the backend kickoff." Never work around the trust prompt (no `--dangerously-skip-permissions`), never send the kickoff to another session (an older slice's, the user's own, or another repo's), and don't start the next repo's kickoff as if this one were done.
+5. **A session blocked on a permission prompt** waits for the user. Put it in the 🙋 **Your turn** block: "**Answer the permission prompt in the PROJ-2789 API session:** `claude attach <id>`."
+6. **Retire them** once the slice is done and `slice-handoff` has confirmed the next kickoffs are current (step 6): `claude stop <id>` for each session this run started for the finished slice, by the ids in the state file. `stop` keeps the conversation (`claude attach <id>` reopens it). Never stop a session you didn't start: the user's own sessions, and other runs', stay as they are.
+
+### With `planning.sessions: reuse`
 
 1. `ListAgents` to see the other sessions on this machine.
 2. Don't trust names (they change, and two can look alike). Send each candidate:
@@ -138,7 +164,7 @@ If a send comes back held or refused (a `[Cross-session delivery notice]`), tell
 1. Assign STORY to the person running this session (see "Who am I" in the tracker adapter), move it to `tracker.statuses.in_progress`, and record the slice's start time in the state file. Do the same for every bug or task when its fix starts in step 4.
 2. Read STORY's comments. Find each repo's kickoff comment, titled with its `kickoff_title`. Their "Order" lines say which goes first; normally the `repos` order.
 3. For each repo with a kickoff, in order:
-   1. **Send the kickoff** comment to that repo's session, word for word, plus the report request. To a repo with a `contract`, add these notes:
+   1. **Send the kickoff** comment to that repo's session, word for word, plus the report request. With `fresh_per_slice`, that's starting the repo's session for this slice with the kickoff as its brief (step 0). To a repo with a `contract`, add these notes:
       - `<repo.contract>`
       - tag e2e scenarios for the local stack's real flag state (`stack.flag_state`), whatever the kickoff text says;
       - `<stack.how>`
@@ -219,6 +245,7 @@ Before calling it done, **reconcile the record**:
 Then:
 1. Comment on STORY with the final state: the PRs, the tests and their status, tickets created for later, and bugs filed. End the comment with a **Left open** table (key, summary, where it goes: next slice, before release, or later), which `slice-handoff` reads and checks. Mark the state file's run as finished.
 2. Run `slice-handoff` with STORY as the finished slice and the next story in the epic's order as the next one. It sorts what's left over, checks the whole epic's tests, and brings the next slice's kickoffs up to date.
+   Once it reports the next kickoffs current, with `fresh_per_slice`, retire STORY's sessions (step 0, item 6). The next slice starts in fresh sessions.
 3. **Checkpoint: ask the user** whether to start the next slice, in the same message as `slice-handoff`'s sorting table. Never start it on your own. When `build-epic` is running this slice, skip the question: the user's answers to the sorting table are enough, and `build-epic` starts the next slice.
 
 ## Progress updates while sessions work
@@ -296,7 +323,7 @@ The UI session, since 13:20: its transcript was last active at 13:19 and its las
 
 ## Report to the user
 
-Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where. Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then lead with where the slice is ("PROJ-2788: backend done, frontend running"), then a short table of what each session last reported. Keep a running status table during the run, one column per session:
+Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where (for a background session waiting on a permission prompt, `claude attach <id>`). Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then lead with where the slice is ("PROJ-2788: backend done, frontend running"), then a short table of what each session last reported. Keep a running status table during the run, one column per session:
 
 | Step | API session | UI session |
 |---|---|---|
