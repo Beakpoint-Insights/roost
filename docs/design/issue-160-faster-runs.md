@@ -123,7 +123,7 @@ bugs:
 
 ### 7. A watcher script instead of the 5-minute cron (#154)
 
-- **Chosen:** the orchestrator arms a `Monitor` running `skills/run-slice/scripts/watch.sh` (a new script). It prints a line only when something changed: a PR's checks finished, a new commit on a slice branch, a session went idle without reporting, or no session activity and no commits for 15+ minutes while work is outstanding. Silence prints nothing, so the orchestrator isn't woken.
+- **Chosen:** the orchestrator arms a `Monitor` running `skills/run-slice/scripts/watch.py` (a new script, Python 3 with the standard library only, like roost's other scripts, with ordinary tests run on every PR). It prints a line only when something changed: a PR's checks finished, a new commit on a slice branch, a session went idle without reporting, or no session activity and no commits for 15+ minutes while work is outstanding. Silence prints nothing, so the orchestrator isn't woken.
 - **The heartbeat:** a `Monitor` expires after 30 minutes at most and says so, which wakes the orchestrator once. That's the heartbeat: it checks once, gives one 🟢 / 🙋 / ⚠️ update, and re-arms. `planning.heartbeat_minutes` sets a shorter timeout if a team wants one.
 - **Session reports and idle notices** still wake it, as now. Each wake gives the user one update, in today's three formats.
 - **Not read-only any more:** when a wake shows a session stuck with one obvious next step (a rebase, a nudge to report), the orchestrator takes it and says so.
@@ -133,7 +133,7 @@ bugs:
 ### 8. Screenshots judged in a subagent (#156)
 
 - **Chosen:** release-qa steps 3 and 4 run each charter in a subagent (the `Agent` tool), which drives the browser, takes and reads the screenshots, and returns text: what was checked, what failed, the bug filed, and the screenshot paths. The repo session's context gets the text only.
-- **When the main session must look at an image,** it shrinks it first with `skills/release-qa/scripts/shrink-image.sh` (a new script), which uses whichever of `sips` (macOS), ImageMagick or Python's Pillow is installed, to 800 px on the long side.
+- **When the main session must look at an image,** it shrinks it first with `skills/release-qa/scripts/shrink_image.py` (a new script, standard library only), which calls whichever of `sips` (macOS), ImageMagick or Python's Pillow is installed, to 800 px on the long side.
 - run-slice step 5 runs release-qa steps 3 and 4, so it gets this for free.
 
 ### 9. Existing tools considered (#152)
