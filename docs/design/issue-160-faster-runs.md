@@ -80,17 +80,19 @@ bugs:
 ### 3. The team's standing rules are config (#159)
 
 - **Naming:** with `tickets.name_with_summary: true`, every ticket a skill writes in text for a person (a status table, a `Next:` line, a checkpoint row, a kickoff, the Carry-over comment, a close-out comment) is written as its key and its summary: "#155 (run-slice: a fresh repo session for each slice)". In a table with a **Key** column and a **Summary** or **Item** column, the row carries both, and that's enough. `roost-config` states the rule once; each skill's templates are changed to follow it.
-- **Severity:** a five-level scale in `roost-config`, used by every skill that finds problems:
+- **Severity:** a five-level scale in `roost-config`, used by every skill that finds problems. It's the scale Saturdays already uses, with its label names and definitions:
 
-  | Severity | Means |
-  |---|---|
-  | 0 | Security hole, data loss or corruption, or the product is down |
-  | 1 | A main flow is broken, with no workaround |
-  | 2 | Wrong behaviour with a workaround, or a secondary flow broken |
-  | 3 | Minor: it works, but badly or inconsistently |
-  | 4 | Polish and nits |
+  | Severity | Label | Means |
+  |---|---|---|
+  | 0 | `severity:0-critical` | System crash, data loss, or core functionality completely broken; testing cannot continue. |
+  | 1 | `severity:1-major` | Major feature fails with no workaround, or severe service degradation. |
+  | 2 | `severity:2-medium` | Functional defect exists, but a temporary or acceptable workaround is available. |
+  | 3 | `severity:3-low` | Small annoyance, UI/UX glitch, or minor error with little impact on core usage. |
+  | 4 | `severity:4-trivial` | Typos, misaligned text, or visual styling issues that do not affect functionality. |
 
-  With `bugs.file_all: true`, every finding becomes a bug ticket with its severity, under the epic, linked to the story (the tracker adapters get a "Severity" row: a `severity: N` label on GitHub, the priority field or a label on Jira). Severities in `bugs.fix_now_severities` are fixed now, without asking; the rest are filed and left. These are logged in the decisions table (decision 2) like every other decision.
+  A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is at least severity 1 when it's real.
+
+  With `bugs.file_all: true`, every finding becomes a bug ticket with its severity, under the epic, linked to the story. The tracker adapters get a "Severity" row: on GitHub, the label above (a team's existing `severity:<n>-*` label is used when there is one; a missing one is created with the description above); on Jira, the same labels. Severities in `bugs.fix_now_severities` are fixed now, without asking; the rest are filed and left. These are logged in the decisions table (decision 2) like every other decision.
 - **Who applies it:** run-slice, review-epic, release-qa, bug-bash and run-bug.
 - **Checked by evals:** a grader that fails any output naming a ticket by its bare number.
 
