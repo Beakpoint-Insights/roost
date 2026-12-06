@@ -59,11 +59,11 @@ Write charters from the epic's flows, highest release risk first: the new-user p
 **Each charter runs in a subagent, never in this session, so screenshots stay out of it.** A screenshot read here rides along on every later turn. Give each charter, or a small batch of related ones, to a subagent with the `Agent` tool, one at a time (they share the browser).
 
 The subagent sees nothing of this conversation, so its brief holds everything it needs:
-- **To explore:** the charters; the app's URLs from `stack.services`; the account pattern; the intended behaviour (the epic's flow table, or the story's prototype screen and states); and the hygiene checks above.
+- **To explore:** the charters; the app's URLs from `stack.services`; the account pattern; the intended behaviour (the epic's flow table, or the story's prototype screen and states); the hygiene checks above; and "go off-charter when something looks odd".
 - **To file bugs:** "Load the team config with `roost-config` first, and read its tracker and tests adapter notes." Then step 4 of this skill, with the tracker's project and how its keys are written ("Keys" in the tracker adapter), the epic key, the run's label, Components when `tracker.components_required`, `qa.security_label`, roost's severity scale ("Severity" in `roost-config`), the tests adapter's "Create a test" and "Update a test's scenarios" for each behaviour bug's test, and the environment (flags, branches and SHAs).
 - **To end with:** "Take, read and judge the screenshots yourself. Return text only, never an image: what you checked for each charter, what failed, the bugs you filed or commented on (key, summary, severity, and each one's test), anything odd that wasn't a bug, and the path of every screenshot you took."
 
-Its report is what this session uses for the report (step 5). So this session's part of step 3 is the briefs, the subagents, and their reports: it needs no browser of its own, anywhere in this skill. Asked how you'd explore, answer with that, first: the subagents, their briefs, and what comes back.
+Its report is what this session uses for the report (step 5). So this session's part of step 3 is the briefs, the subagents, and their reports: it needs no browser of its own, anywhere in this skill.
 
 **Without the `Agent` tool,** this session can't start subagents, and it doesn't run the charters itself instead. The charters it couldn't run make the call "Not ready", and go under 🙋 **Your turn** in the report (step 5), with what's needed: a session that can start subagents.
 
