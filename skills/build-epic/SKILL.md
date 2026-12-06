@@ -14,7 +14,12 @@ Being asked to build the epic is the go-ahead. Don't ask for another one, at the
 ## Inputs
 
 - **EPIC:** the epic's ticket key.
-- **The sessions:** with `fresh_per_slice`, you start them (`run-slice` step 0): for each slice, and for the work outside a slice (planning in step 2, the before-release work in step 4), named `<EPIC> <repo.session>` and stopped when that work is done. With `reuse`, a session for each repo the epic touches must be open; if one isn't, that's a blocker: ask the user to open it, and stop.
+- **The sessions:** with `fresh_per_slice`, you start them the way `run-slice` step 0 starts a slice's sessions (same directory rule, start, check and blocker), and stop only the ones you started:
+  - **Each slice:** `run-slice` starts and stops them.
+  - **Planning (step 2):** one session in the lead repo, named `<EPIC> <repo.session>` (for example "PROJ-2306 API session"). Its brief is the tech lead prompt, word for word, under the first line "build-epic: plan EPIC as its tech lead", with the report request. Plan changes and the go-ahead to post the kickoffs go to the same session. Stop it once step 2's check (item 5) passes.
+  - **Before release (step 4):** one session for each repo that has before-release work, named `<EPIC> <repo.session>`, started when that repo's first item is sent. Its brief is that first item's instruction, as step 4 says, with the report request; every later step 4 item for that repo (fixes, `review-epic`, the runbook refresh, `release-qa`) goes to the same session. Stop them once `release-qa` has given its call and no before-release fix is outstanding.
+
+  With `reuse`, a session for each repo the epic touches must be open; if one isn't, that's a blocker: ask the user to open it, and stop.
 
 ## Status: "where are we on the epic?"
 
@@ -22,7 +27,7 @@ Use `run-slice`'s Status for an epic: one row per story in story order, then the
 
 ## 1. Find where the epic is
 
-**Before anything else, new build or resumed:** work out which roost you run ("Which roost is running" in `roost-config`), then do `run-slice`'s step 0: start or find the sessions and check every one runs the same roost as you, stopping if they don't. Record all of them in `EPIC.md` and say yours in your first report. Planning (step 2) and the before-release work (step 4) send work without going through `run-slice`, so this check can't wait for it.
+**Before anything else, new build or resumed:** work out which roost you run ("Which roost is running" in `roost-config`), then do `run-slice`'s step 0: start or find the sessions and check every one runs the same roost as you, stopping if they don't. With `fresh_per_slice` there's nothing to start yet: each session is checked as it starts (Inputs). Record all of them in `EPIC.md` and say yours in your first report. Planning (step 2) and the before-release work (step 4) send work without going through `run-slice`, so this check can't wait for it.
 
 1. **Story order:** the order the epic's build guide or its stories give ("Slice 1", "Slice 2", …); if neither says, the order the stories were created in.
 2. **Each story's state:** at `tracker.statuses.ready_for_release` or later is done; otherwise use `run-slice`'s resume check for it.
