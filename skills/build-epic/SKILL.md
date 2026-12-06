@@ -7,7 +7,7 @@ description: Build an epic from its tech lead prompt to release QA, through one 
 
 You coordinate a whole epic the way `run-slice` coordinates one story. You never edit, build or run tests in any repo yourself. One session per repo in the config's `repos` does the work, through `SendMessage`, exactly as `run-slice` describes. With `planning.sessions: fresh_per_slice` (the default), each slice gets fresh sessions that `run-slice` starts, named for the story, and stops after `slice-handoff` (once the next kickoffs are current, or after the last slice), and planning and the before-release work get sessions of your own (Inputs); with `reuse`, the user's open sessions do every slice. The **lead session** is the session of `planning.lead_repo`.
 
-**First, load the team config with `roost-config`.**
+**First, load the team config with `roost-config`.** **Every reply you give the user opens with the status table** ("The status table" in `roost-config`: Done, Now, Next, You), a quick answer to a question included: the answer goes below the table. Only a Status answer (below) opens with its own table instead.
 
 Being asked to build the epic is the go-ahead. Don't ask for another one, at the start or between slices. Tell the user what you started and why, and keep going.
 
