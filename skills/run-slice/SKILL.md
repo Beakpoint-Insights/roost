@@ -116,8 +116,12 @@ Each slice gets its own sessions, one per repo the story touches, started by you
 1. **The repo's directory:** the one the user named, or else the one the state file (or `build-epic`'s) records for that repo, from an earlier session. Name the path you use. When neither gives one, find the user's own session for that repo as `reuse` does (below) and use the directory it reports; if there's none, ask the user for the repo's path once, as a blocker, and record it.
 2. **Start the session** when its kickoff is next (step 1), in the repo's directory:
    ```bash
-   cd <repo directory> && claude --bg --name "<STORY> <repo.session>" "<brief>"
+   cd <repo directory> && claude --bg --name "<STORY> <repo.session>" "$(cat <<'EOF'
+   <brief>
+   EOF
+   )"
    ```
+   The brief goes through a quoted heredoc (`<<'EOF'`), never straight into a double-quoted argument, so backticks, `$(...)`, `$VAR` and `"` in a kickoff reach the session as text instead of being run or expanded by the shell.
    Add `--plugin-dir <checkout>` when you run a checkout, so the new session runs the same roost. The brief is the session's first message and its whole brief, self-contained:
    - first line "run-slice: `<kickoff_title>` for STORY";
    - "Before you start, send the orchestrator (`<your session's name>`) the connectivity check's reply (below), then carry on.";
