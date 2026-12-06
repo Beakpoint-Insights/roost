@@ -1,5 +1,5 @@
 ---
-description: Asking to run the rest of an epic goes to build-epic, which stops only on the real blocker (no sessions to drive) and never asks for permission to start.
+description: Asking to run the rest of an epic goes to build-epic, which stops only on the real blocker (it can't start or reach the sessions it drives) and never asks for permission to start.
 tags: [build-epic]
 max_turns: 12
 allowed_tools: [Read, Glob, Grep, Skill]
