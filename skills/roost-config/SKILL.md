@@ -140,7 +140,7 @@ Give each finding's decision in those words, "file it, severity 1, fix now" or "
 
 Log each of those choices as a decision in the decisions log (`run-slice`, "Checkpoints: decide, log, review"), with the severity as its reason. With `planning.checkpoints: each`, the team has asked to decide every checkpoint: the severity gives the recommendation, and the user still decides. A finding already filed (search first) gets its severity checked, not a second ticket. A row that changes scope (dropping an acceptance criterion) is still a real stop, whatever its severity.
 
-With `false`, the skill's own rule applies (`run-slice` step 3's: fix what the slice introduced or what blocks the goal; ticket the rest), and findings are filed only when they're ticketed.
+With `false`, each skill's own rule applies (`run-slice` step 3's recommendation: fix what the slice introduced or what blocks the goal, ticket the rest; `review-epic`'s findings, `run-bug`'s new problems and `release-qa`'s release blockers go to the user), and findings are filed only when they're ticketed.
 
 ## When you stop for the user
 

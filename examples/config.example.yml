@@ -105,7 +105,7 @@ planning:
 #   name_with_summary: true      # or: false (bare ticket keys allowed)
 
 # bugs:
-#   file_all: true               # or: false (fix what the slice introduced or what blocks the goal; ticket the rest)
+#   file_all: true               # or: false (each skill's own rule; review-epic, run-bug and QA bugs go to you)
 #   fix_now_severities: [0, 1, 2]
 
 deploy:
