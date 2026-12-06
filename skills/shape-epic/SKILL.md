@@ -45,9 +45,9 @@ Five lines, one each:
 
 Read only what you need to size it (the epic, the repo that owns the code); don't start a phase's work to do it. Then:
 
-- **Post it** as a comment on the epic whose first line is `size:`, with the five lines below it, once the epic has a key (now, if it exists; when it's created, if not). Record it in `<team.state_dir>/<EPIC>.md`, the state file `build-epic` reads, creating the file if there's none.
+- **Post it once the user agrees to it,** on either path: when they answer the message that carries it, as it is or changed. It's a comment on the epic whose first line is `size:`, with the five lines below it; if the epic doesn't exist yet, post it when the epic is created. Post it once: if the epic already has a `size:` comment, edit that one in place. Record it in `<team.state_dir>/<EPIC>.md`, the state file `build-epic` reads, creating the file if there's none.
 - **Fast path:** go to "The fast path" below. Its first message carries the size call and the drafted story, for one approval.
-- **Full path:** below the size call, in the same message, start the phase you're entering (read its steps file first, as always); the user can change the size call when they answer. Phase 4 adds each story's own hours to the `size:` comment.
+- **Full path:** below the size call, in the same message, start the phase you're entering (read its steps file first, as always); the user can change the size call when they answer, and you post it then. Phase 4 adds each story's own hours to the `size:` comment.
 - **A job too vague to size** (a bare idea, before phase 1): give your best size call, marked "first estimate", and size it again at the end of phase 1, when the problem is clear. Update the `size:` comment in place if it's posted.
 - **Scope beyond the job** stays out. Anything the size call didn't name (a CI check, a refactor, edge-case hardening, tooling) is proposed as a follow-up ticket, with a recommendation, not added as a story or a task in one. The rule above, "Scope changes only when the user decides", covers it.
 

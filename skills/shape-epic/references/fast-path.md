@@ -21,7 +21,7 @@ Anything the size call didn't name (a CI check, a refactor, edge-case hardening,
 
    End with the next step as a question: "Next: I'll create PROJ-2400 and its story, post the size call, the test and the kickoffs, and then `build-epic` can start it with one `run-slice`. Go ahead, or change something first?"
 
-2. **Once the user approves, create them:** the epic if it's new, then the `size:` comment on it ("The size call" in `SKILL.md`), the story under the epic (as phase 4 step 5 says), the test (as phase 5 says), and the kickoff comments on the story. Post a **Release order** comment on the epic listing each repo's branch for the story, in `repos` order, with what each waits for. Record the epic in `<team.state_dir>/<EPIC>.md` with the size call and the path. Show the keys you created.
+2. **Once the user approves, create them:** the epic if it's new, then the `size:` comment on it, now that the user has agreed to it ("The size call" in `SKILL.md`: posted once, or the existing one edited in place), the story under the epic (as phase 4 step 5 says), the test (as phase 5 says), and the kickoff comments on the story. Post a **Release order** comment on the epic listing each repo's branch for the story, in `repos` order, with what each waits for. Record the epic in `<team.state_dir>/<EPIC>.md` with the size call and the path. Show the keys you created.
 
 ## The kickoff comment
 
