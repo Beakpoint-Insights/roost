@@ -89,7 +89,7 @@ In any session:
 
 > `/roost:shape-epic` New customers should be able to send data within minutes of signing up.
 
-`shape-epic` sizes the job first: the job you'll see, the smallest change that does it, tools that already do it, a budget in hours, and the path. A small job (one story, a day or less) takes the fast path: one story with its acceptance criteria, one test and its kickoff comments, and nothing else. This one is bigger, so it works through seven phases: problem, epic, design, slices, tests, build guide and handoff. It asks you about the problem, and checks with you as each phase finishes. If your config has a roadmap, it asks whether the epic goes on it. At the end, PROJ-1234 has:
+`shape-epic` sizes the job first: the job you'll see, the smallest change that does it, tools that already do it, a budget in hours, and the path. A small job (one story, a day or less) takes the fast path: the epic (if there isn't one) with its `size:` and Release order comments, one story with its acceptance criteria, one test and its kickoff comments, and any follow-up tickets you agree to. There's no build guide or tech lead prompt, and a short design doc only when the change makes a decision a later reader will ask about. This one is bigger, so it works through seven phases: problem, epic, design, slices, tests, build guide and handoff. It asks you about the problem, and checks with you as each phase finishes. If your config has a roadmap, it asks whether the epic goes on it. At the end, PROJ-1234 has:
 
 - a `size:` comment with the size call, and a description with the problem, goals and scope;
 - a prototype built from your design system;
