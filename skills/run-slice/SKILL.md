@@ -310,7 +310,7 @@ Then:
 ## Cutting a slice
 
 A slice is cut to its job, not trimmed, when either of these happens:
-- **It has run for twice its budget,** counted from the start time in the state file. Check at every report and every progress update.
+- **It has run for twice its budget,** counted from the start time in the state file. Check at every wake: each session's report, each idle notice, and every progress update (the update prompt carries the budget for this).
 - **The user says it's taking too long,** in any words ("this is taking way too long", "why is this still going", "can we wrap this up"). Cut in that same turn. Don't trim one item and carry on, and don't ask what to cut, or whether to.
 
 The cut:
@@ -326,7 +326,7 @@ The cut:
 
 Whenever you've sent work to a session and are waiting on it (a kickoff, fixes, exploratory testing, a rebase), give the user a short update every 5 minutes. Do this without being asked; the user shouldn't have to request it. Every update, scheduled or not, follows the update prompt below.
 
-- **Schedule it** with `CronCreate`, every 5 minutes, recurring, as soon as you send the work. Its prompt is the update prompt below, with `{STORY}`, `{EPIC}`, `{SESSIONS}`, `{LOG}` and `{STATE_DIR}` filled in and everything else word for word, so every scheduled run follows the format without rereading this skill. Tell the user once that updates are on and that "stop" ends them.
+- **Schedule it** with `CronCreate`, every 5 minutes, recurring, as soon as you send the work. Its prompt is the update prompt below, with `{STORY}`, `{EPIC}`, `{SESSIONS}`, `{LOG}`, `{STATE_DIR}` and `{BUDGET}` (the slice's budget in hours, step 1) filled in and everything else word for word, so every scheduled run follows the format without rereading this skill. Tell the user once that updates are on and that "stop" ends them.
 - **Each update is read-only.** Don't message the sessions to ask how they're doing. Check only what you can see (the update prompt lists it). If the config has `stack.telemetry`, read it from `stack.owner_repo` with `stack.telemetry.logs` and `stack.telemetry.traces` (`stack.telemetry.note`): report only what's new since the last update, group repeats with a count, and flag anything that looks like a bug in this slice or a problem with the stack. Errors no session has mentioned are worth the user's attention.
 - **Log skill gaps** you notice in `<team.state_dir>/lessons.md` (date, slice, what happened, skill affected, possible change).
 - **Stop the schedule** (`CronDelete`) when nothing is outstanding: every session you sent work to has reported, the slice reaches a checkpoint that needs the user, it's done, or the user says stop. Arm it again when you next send work.
@@ -335,6 +335,8 @@ Whenever you've sent work to a session and are waiting on it (a kickoff, fixes, 
 
 ```
 roost progress update for {STORY} (epic {EPIC}). Read-only: don't message any session.
+
+The slice's budget is {BUDGET} hours. First work out the time used so far, from the start time in {STATE_DIR}/{STORY}.md. If it's twice the budget or more, write no update: cut the slice now, as the run-slice skill's "Cutting a slice" says (the one exception to read-only). Otherwise put the time used in the update, for example "2h 10m of 4h".
 
 Check the evidence first: each session's transcript tail and last-activity time ({SESSIONS}), new commits on the slice's branches, each PR's checks and mergeStateStatus, open review threads, whether every stack.services URL answers, the stack's telemetry if the roost config has stack.telemetry, and any reports or idle notices received. Never report "working" without that check.
 
