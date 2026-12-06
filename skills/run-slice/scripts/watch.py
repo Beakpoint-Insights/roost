@@ -21,9 +21,10 @@ when:
   new commit:   a watched branch, or a PR's head, moved
   idle:         a session went from busy to idle
   gone:         a session isn't listed any more
-  stall:        every session has been idle, with no new commit, for
-                --stall-minutes (15) or more, counted from the later of the
-                watcher's start, each session's transcript and the last commit
+  stall:        every session has been idle, with no new commit and no
+                watched PR's checks running, for --stall-minutes (15) or more,
+                counted from the latest of the watcher's start, each session's
+                transcript, the last commit and the last time checks ran
   rate limited: GitHub's API limit is used up; no gh calls until its reset
   watch error:  a call failed (each different error once)
 
@@ -132,6 +133,7 @@ class Watcher:
         self.errors = set()
         self.paused_until = 0
         self.stall_reported = None
+        self.ci_seen_running = None  # when a watched PR last had checks still running
         self.polls = 0
 
     # Each poll
@@ -257,6 +259,8 @@ class Watcher:
         steady = not first and before["sha"] == sha and before["names"] == names
         self.pr_state[(repo, number)] = {"branch": branch, "merge": pr.get("mergeStateStatus") or "UNKNOWN",
                                          "sha": sha, "names": names}
+        if not all(self._final(c) for c in checks):
+            self.ci_seen_running = now
         self._moved((repo, branch), (sha, when), lines, ", PR #%d" % number)
         # Keyed by each check run, not by the commit, so a re-run's result on
         # the same commit is reported too.
@@ -327,7 +331,12 @@ class Watcher:
             return
         if self.sessions and not any(self.status.get(name) == "idle" for name in self.sessions):
             return
+        # A session idle while its PR's checks run is waiting, not stuck.
+        if self.ci_seen_running == now:
+            return
         times = [self.start]
+        if self.ci_seen_running is not None:
+            times.append(self.ci_seen_running)
         times += [self.idle_since[n] for n in self.sessions if self.status.get(n) == "idle" and n in self.idle_since]
         times += [head[1] for head in self.heads.values() if head and head[1] is not None]
         quiet_since = max(times)

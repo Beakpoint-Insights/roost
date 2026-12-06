@@ -266,6 +266,17 @@ class Stall(unittest.TestCase):
             "14:22 stall: PROJ-2789 API session idle since 14:04, PROJ-2789 Web session idle since 14:06;"
             " no new commit on PROJ-2789-frontend since 14:05; PR #613 mergeStateStatus DIRTY"])
 
+    def test_checks_still_running_are_not_a_stall(self):
+        runner = FakeRunner(agents="agents-all-idle.json", prs={("acme/acme-api", 603): "pr-603-running.json"})
+        w = watcher(runner, prs=["603"], start="13:00", transcripts={API_ID: at("14:04"), WEB_ID: at("14:06")})
+        self.assertEqual(w.poll(at("14:30")), [])
+        self.assertEqual(w.poll(at("14:50")), [], "a session idle while its CI runs is waiting, not stuck")
+        runner.prs[("acme/acme-api", 603)] = "pr-603-done.json"
+        self.assertEqual(w.poll(at("14:52")), [])
+        self.assertEqual(len(w.poll(at("14:54"))), 1, "checks done")
+        self.assertEqual(w.poll(at("15:04")), [], "14 minutes since CI was last seen running")
+        self.assertTrue(w.poll(at("15:06"))[0].startswith("15:06 stall: "))
+
     def test_a_busy_session_is_not_a_stall(self):
         runner, w = self.stalled(start="13:00")
         runner.agents = "agents-api-idle.json"
