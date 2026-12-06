@@ -255,6 +255,44 @@ class HelperTest(unittest.TestCase):
         self.assertEqual(bare("issue-264 and PR#99x"), [])
         self.assertEqual(bare("#1052 and #1053 (Terms)"), ["#1052"])
 
+    # Review findings: forms that already follow the naming rule, or aren't tickets.
+
+    def test_key_in_last_table_column_with_summary_before(self):
+        self.assertEqual(self.hook.bare_refs("| Item | Ticket |\n|---|---|\n| Guard the hooks | #176 |"), [])
+        self.assertEqual(self.hook.bare_refs("| #176 | #177 |"), ["#176", "#177"])
+
+    def test_markdown_links_left_alone(self):
+        self.assertEqual(self.hook.bare_refs("See [#176](https://github.com/o/r/issues/176)."), [])
+
+    def test_commit_subjects_left_alone(self):
+        bare = self.hook.bare_refs
+        self.assertEqual(bare("9a7a097 fix(#183): ship hooks (#185)"), [])
+        self.assertEqual(bare("- feat(#12): add a skill"), [])
+        self.assertEqual(bare("Guard the hooks (#176), and #177"), ["#177"])
+
+    def test_lists_of_pull_requests(self):
+        self.assertEqual(self.hook.bare_refs("PRs #185, #186 and #187 merged; #190 is open"), ["#190"])
+
+    def test_other_code_fences(self):
+        self.assertEqual(self.hook.bare_refs("~~~\nlog #1234\n~~~\nand ```\n#55 never closed"), [])
+
+    def test_user_message_with_parts_starts_a_new_reply(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "t.jsonl")
+            with open(path, "w") as f:
+                f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Old #176"}]}}) + "\n")
+                f.write(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "see this"}, {"type": "image", "source": {}}]}}) + "\n")
+                f.write(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": "ok"}]}}) + "\n")
+            self.assertEqual(self.hook.last_assistant_text(path), "")
+
+    def test_registered_as_stop_hook(self):
+        with open(os.path.join(ROOT, "hooks", "hooks.json"), encoding="utf-8") as f:
+            hooks = json.load(f)["hooks"]
+        self.assertEqual(
+            hooks["Stop"][0]["hooks"][0]["command"],
+            'python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/bare_ticket_check.py"',
+        )
+
     def test_one_digit_and_duplicates(self):
         self.assertEqual(self.hook.bare_refs("step #1, then #22 and #22 again, then #3"), ["#22"])
 
