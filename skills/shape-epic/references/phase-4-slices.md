@@ -41,7 +41,9 @@
 
 6. **Person-owned tasks.** Work the epic needs that no repo session can do (a PR to another company's repo, a video, a partner conversation, a launch post) isn't a slice. Propose each one with its owner and its "When" (before release, after release, or after a named slice), with your recommendation. Once the user agrees, create each as a Task under the epic, labelled `tracker.person_task_label` (default `person-owned`), assigned to its owner, with "When:" and "Done when:" lines at the top of its description. Work a repo in `repos` could do (a docs page in a docs repo, for example) is part of a slice instead.
 
-7. Show the created stories and tasks with their keys.
+7. **Each story's hours.** Split the size call's budget across the stories, in whole hours, by how much each one does, and add one line per story to the epic's `size:` comment ("Edit a comment in place" in the tracker adapter), for example "PROJ-2401 (Invite by email): 6 hours". Show the split with the slice plan (step 4), so the user approves it with the plan. `run-slice` takes each slice's budget from that line. If the stories add up to more than the size call's budget, say so and propose a new budget; don't quietly raise it.
+
+8. Show the created stories and tasks with their keys.
 
 ## Slice Ordering Heuristics
 

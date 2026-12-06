@@ -1,13 +1,13 @@
 ---
 name: shape-epic
-description: Shape a product idea into a fully-defined, buildable epic. Composable phases from problem statement through epic definition, design (a UI prototype, an architecture PR, or both), slice planning, test creation, build guide, and a tech lead handoff prompt attached to the epic. Can enter at any phase depending on what already exists. Use when user wants to go from idea to implementation-ready epic.
+description: Shape a product idea into a fully-defined, buildable epic. Starts every job with a size call (the job the user sees, the smallest change that does it, existing tools that already do it, a time budget in hours, and the path), posted as a `size:` comment on the epic. A small job (one story, a day or less) takes the fast path, which makes one story with acceptance criteria and one test, and its kickoff comments, with no build guide or tech lead prompt; scope beyond the job becomes proposed follow-up tickets. Bigger jobs get the composable phases from problem statement through epic definition, design (a UI prototype, an architecture PR, or both), slice planning, test creation, build guide, and a tech lead handoff prompt attached to the epic. Can enter at any phase depending on what already exists. Use when user wants to go from idea to implementation-ready epic.
 disable-model-invocation: false
 argument-hint: "[PROJ-XXXX | phase-name]"
 ---
 
 # Shape Epic
 
-Turn a product idea into a fully-defined, buildable epic with its design (a UI prototype, an architecture or design-doc PR, or both), ordered slices, test scenarios, a visual build guide, and a tech lead prompt that hands the epic to developer agents.
+Size the job first, then turn a product idea into a fully-defined, buildable epic with its design (a UI prototype, an architecture or design-doc PR, or both), ordered slices, test scenarios, a visual build guide, and a tech lead prompt that hands the epic to developer agents.
 
 ## Trigger
 
@@ -31,9 +31,35 @@ Turn a product idea into a fully-defined, buildable epic with its design (a UI p
 - **Scope changes only when the user decides.** Anything you find while shaping that isn't part of the epic (a bug in existing code, a refactor, a gap in another feature) goes to the user as a proposed ticket: what it is, the evidence (`file:line`), and a recommendation (its own Bug, under this epic, or leave it). Don't fold a fix into the design, the slices or the description until they decide, and file the ticket once they do.
 - **Work no repo session can do** (a PR to another company's repo, a video, a partner conversation, a launch post) is a person-owned task: see phase 4.
 
+## The size call: always first
+
+Before phase 1, or whichever phase you enter, size the job. The size call is your first output, before any phase's questions, and it decides how much of this skill the job gets. If the epic already has a `size:` comment, use it: say so in one line and go on, unless the user asks to size it again.
+
+Five lines, one each:
+
+- **Job:** what the user will see when it's done, in their words.
+- **Smallest change:** the least work that does that job, in which repos.
+- **Existing tools:** what already does it, or most of it (a framework API, a library, a feature the app has), and whether the change uses it. "None found" when you looked and found none, saying where you looked.
+- **Budget:** hours for the whole job, as a number.
+- **Path:** fast or full. **Fast** when the job is one story with a budget of 8 hours or less; **full** otherwise.
+
+Read only what you need to size it (the epic, the repo that owns the code); don't start a phase's work to do it. Then:
+
+- **Post it** as a comment on the epic whose first line is `size:`, with the five lines below it, once the epic has a key (now, if it exists; when it's created, if not). Record it in `<team.state_dir>/<EPIC>.md`, the state file `build-epic` reads, creating the file if there's none.
+- **Fast path:** go to "The fast path" below. Its first message carries the size call and the drafted story, for one approval.
+- **Full path:** below the size call, in the same message, start the phase you're entering (read its steps file first, as always); the user can change the size call when they answer. Phase 4 adds each story's own hours to the `size:` comment.
+- **A job too vague to size** (a bare idea, before phase 1): give your best size call, marked "first estimate", and size it again at the end of phase 1, when the problem is clear. Update the `size:` comment in place if it's posted.
+- **Scope beyond the job** stays out. Anything the size call didn't name (a CI check, a refactor, edge-case hardening, tooling) is proposed as a follow-up ticket, with a recommendation, not added as a story or a task in one. The rule above, "Scope changes only when the user decides", covers it.
+
+`build-epic` won't build an epic without a `size:` comment, and `run-slice` takes each slice's time budget from it.
+
+## The fast path
+
+For a job of one story with a budget of 8 hours or less. Read `references/fast-path.md` in full and follow it instead of phases 1 to 7: it makes the epic (if there isn't one), one story with acceptance criteria and one test, and the story's kickoff comments, and nothing else. No design doc unless there's a decision a later reader will ask about; no build guide; no tech lead prompt; no other phase's output. If the job turns out bigger than one story or its budget, stop, say why, and size it again on the full path.
+
 ## Phases
 
-The skill has seven composable phases. Each phase produces artifacts that feed the next. You can enter at any phase if the prerequisites exist.
+On the full path, the skill has seven composable phases. Each phase produces artifacts that feed the next. You can enter at any phase if the prerequisites exist. The size call comes before whichever phase you enter.
 
 ```
 problem → epic → design → slices → tests → guide → handoff
@@ -53,10 +79,12 @@ problem → epic → design → slices → tests → guide → handoff
 
 ## Auto-Detection
 
-When invoked without a specific phase, inspect what exists and recommend where to start:
+When invoked without a specific phase, inspect what exists and recommend where to start. The size call comes first in every case: use the epic's `size:` comment if it has one, or make it ("The size call").
 
-1. **No epic key provided:** Ask if they have an existing epic or want to start from a problem statement.
+1. **No epic key provided:** If the user described the job, make the size call from that; on the fast path, follow it. Otherwise ask if they have an existing epic or want to start from a problem statement.
 2. **Epic key provided:** Fetch the epic and its children from the tracker.
+   - No `size:` comment? Make the size call first.
+   - Its `size:` comment says fast? Follow the fast path, picking up whatever of it isn't done.
    - Has stories under it? Skip to phase 5 or 6.
    - Has tests ("A story's tests", for each story)? Skip to phase 6.
    - Has a build guide but no `<EPIC> Tech Lead Prompt.md` attachment? Skip to phase 7.
@@ -65,6 +93,7 @@ When invoked without a specific phase, inspect what exists and recommend where t
 
 ```
 I found PROJ-1768 with:
+  ✓ Size call: 30 hours, full path
   ✓ Rich epic description (goals, scope, technical context)
   ✓ 5 stories (PROJ-1771 through 1775)
   ✓ 9 tests
@@ -101,6 +130,7 @@ When entering mid-stream, always inventory what exists before proposing new work
 
 Before declaring a phase complete:
 
+- [ ] The epic has its `size:` comment, and nothing the size call didn't name became a story (it's a proposed follow-up ticket)
 - [ ] User has reviewed and approved the output
 - [ ] All tickets have rich descriptions (not just titles)
 - [ ] Stories are ordered and independently shippable

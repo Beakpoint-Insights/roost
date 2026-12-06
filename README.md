@@ -89,9 +89,9 @@ In any session:
 
 > `/roost:shape-epic` New customers should be able to send data within minutes of signing up.
 
-`shape-epic` works through seven phases: problem, epic, design, slices, tests, build guide and handoff. It asks you about the problem first, and checks with you as each phase finishes. If your config has a roadmap, it asks whether the epic goes on it. At the end, PROJ-1234 has:
+`shape-epic` sizes the job first: the job you'll see, the smallest change that does it, tools that already do it, a budget in hours, and the path. A small job (one story, a day or less) takes the fast path: one story with its acceptance criteria, one test and its kickoff comments, and nothing else. This one is bigger, so it works through seven phases: problem, epic, design, slices, tests, build guide and handoff. It asks you about the problem, and checks with you as each phase finishes. If your config has a roadmap, it asks whether the epic goes on it. At the end, PROJ-1234 has:
 
-- a description with the problem, goals and scope;
+- a `size:` comment with the size call, and a description with the problem, goals and scope;
 - a prototype built from your design system;
 - ordered stories, one per slice, each small enough to ship on its own;
 - the tests for each story, in your test tool;
@@ -162,7 +162,7 @@ The skills are grouped by where they fit in the development cycle, in order.
 
 | Skill | What it does |
 |---|---|
-| `shape-epic` | Shapes an idea into a buildable epic: problem statement, design (a UI prototype, an architecture PR, or both), slices, tests, build guide, and a tech lead prompt attached to the epic |
+| `shape-epic` | Shapes an idea into a buildable epic, sizing the job first (a small job takes a fast path: one story and its kickoffs): problem statement, design (a UI prototype, an architecture PR, or both), slices, tests, build guide, and a tech lead prompt attached to the epic |
 
 ### 2. Test design
 
@@ -175,7 +175,7 @@ The skills are grouped by where they fit in the development cycle, in order.
 
 | Skill | What it does |
 |---|---|
-| `build-epic` | Builds an epic through the repo sessions: has the lead session plan it from the tech lead prompt (you approve the plan) and post the kickoffs, then runs every slice in order with `slice-handoff` between them, then the before-release work and `release-qa`. Starts and keeps going without asking; decides each slice's checkpoints by recommendation and logs them for your review before release QA; stops only for your decisions and real blockers |
+| `build-epic` | Builds an epic through the repo sessions: reads its size call first (and stops without one; a fast-path epic goes straight to one `run-slice`), has the lead session plan it from the tech lead prompt (you approve the plan) and post the kickoffs, then runs every slice in order with `slice-handoff` between them, then the before-release work and `release-qa`. Starts and keeps going without asking; decides each slice's checkpoints by recommendation and logs them for your review before release QA; stops only for your decisions and real blockers |
 | `run-slice` | Drives one slice from kickoff to done through the repo sessions: kickoff prompts, the local stack, test checks, code review, fixes and exploratory testing, deciding each checkpoint by its recommendation and logging it for your review |
 | `slice-handoff` | Closes out a finished slice before the next starts: sorts its carried-over work, runs every test in the epic so far, rewrites the next slice's kickoffs, and checks every stack |
 | `run-bug` | Fixes one or more bugs through the repo sessions: triages each, assigns it to you, puts the fix on the epic's stack or on its own PR from `main`, builds each repo's part in order, and checks the test, the test scenario and CI. Starts without asking |
