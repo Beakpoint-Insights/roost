@@ -34,6 +34,20 @@ def default_copy(image):
     return f"{stem}-{LONG_SIDE}{ext or '.png'}"
 
 
+def same_file(a, b):
+    """True when a and b are one file: through links, and ignoring case on
+    macOS, whose usual filesystem doesn't tell names apart by case."""
+    ra, rb = os.path.realpath(a), os.path.realpath(b)
+    if sys.platform == "darwin":
+        ra, rb = ra.casefold(), rb.casefold()
+    if ra == rb:
+        return True
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def commands(image, copy):
     """The command-line tools to try, in order: (name, argv)."""
     size = f"{LONG_SIDE}x{LONG_SIDE}>"
@@ -110,7 +124,7 @@ def main(argv):
     if not os.path.isfile(image):
         print(f"No such image: {image}", file=sys.stderr)
         return 2
-    if os.path.abspath(copy) == os.path.abspath(image):
+    if same_file(copy, image):
         print("The copy can't be the same file as the image: the original is never changed.", file=sys.stderr)
         return 2
     try:

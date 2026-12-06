@@ -204,6 +204,32 @@ class ShrinkImageTest(unittest.TestCase):
         self.assertIn("same file", err)
         self.assertEqual(self.called(), [])
 
+    def test_never_overwrites_the_original_through_a_link(self):
+        self.tool("sips")
+        link = os.path.join(self.dir, "link.png")
+        os.symlink(self.image, link)
+        code, _, err = self.run_main(self.image, link)
+        self.assertEqual(code, 2)
+        self.assertIn("same file", err)
+        self.assertEqual(self.called(), [])
+
+    def test_never_overwrites_the_original_by_case_on_macos(self):
+        self.tool("sips")
+        other_case = os.path.join(self.dir, "CHARTER-1 KEY SHOWN.png")
+        with mock.patch.object(shrink_image.sys, "platform", "darwin"):
+            code, _, err = self.run_main(self.image, other_case)
+        self.assertEqual(code, 2)
+        self.assertIn("same file", err)
+        self.assertEqual(self.called(), [])
+
+    def test_case_matters_elsewhere(self):
+        self.tool("sips")
+        other_case = os.path.join(self.dir, "CHARTER-1 KEY SHOWN.png")
+        with mock.patch.object(shrink_image.sys, "platform", "linux"):
+            code, out, err = self.run_main(self.image, other_case)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), other_case)
+
     def test_missing_image(self):
         self.tool("sips")
         code, out, err = self.run_main(os.path.join(self.dir, "nope.png"))
