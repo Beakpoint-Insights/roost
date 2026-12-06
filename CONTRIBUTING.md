@@ -120,6 +120,8 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `too-long-means-cut` | When the user says a slice is taking too long, the orchestrator cuts it to what meets the story's criteria in the same turn, files the rest as tickets and logs the cut, instead of trimming one item or asking what to cut |
 | `over-budget-cuts` | At twice its time budget a slice is cut to its acceptance criteria and the rest filed and logged without asking; only a cut that would drop a criterion goes to the user, with a recommendation |
 | `review-only-new-logic-fixes` | A fix proven by its test isn't reviewed again; only a fix that adds new logic or touches a file the slice's review didn't cover gets one `/code-review`, limited to that fix, and then the slice moves on |
+| `size-call-first` | `shape-epic`'s first output for a small job is the size call (the job, the smallest change, existing tools, a budget in hours, the path), and it takes the fast path: one story, no design doc, build guide, tech lead prompt or extra tooling |
+| `build-epic-needs-size-call` | `build-epic` stops before sending anything when the epic has no `size:` comment, and asks for the size call |
 
 Run them before merging a change to a skill:
 
