@@ -115,6 +115,8 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `fresh-session-blocked-asks-user` | When a fresh session can't be started (an untrusted workspace), the orchestrator gives the user the exact command and where to run it, says what it will do next, and doesn't ask or work around the trust prompt |
 | `checkpoint-decided-and-logged` | At a slice checkpoint, with `planning.checkpoints: log_and_review`, the orchestrator decides the routine rows by `run-slice`'s recommendation rule and logs each with its reasoning, and stops only for the row that changes the story's scope |
 | `decisions-reviewed-before-qa` | Before release QA, `build-epic` shows the whole decisions log as one checkpoint for the user's review, says a reversed decision is fixed before release, and doesn't start QA until the user answers |
+| `tickets-named-with-summary` | A status reply names every ticket by its key and its summary, in the same sentence or the same table row, never as a bare key |
+| `findings-filed-by-severity` | Every review finding is filed as a bug with a severity; severities 0 to 2 are fixed now, test-first, without asking, and 3 and 4 are filed and left |
 
 Run them before merging a change to a skill:
 
