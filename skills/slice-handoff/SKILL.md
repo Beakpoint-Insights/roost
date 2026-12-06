@@ -29,10 +29,10 @@ Read everything first; decide nothing yet. Don't trust that the slice recorded e
   Include anything the epic's **Carry-over** comment already lists as "next slice" for DONE that wasn't done.
 - **Compare them.** Each difference is a possible record gap:
   - **A ticket only the wide search finds** is a candidate, not a fact: it shares the epic and the dates, but may belong to other work. Don't change it yet. It goes in step 2's table with "From this slice?" for the user to confirm, and is linked to DONE only if they do.
-  - **A checkpoint row with no outcome, or a "ticket for later" with no ticket:** put it in step 2's table; don't create the ticket until the user has seen it.
+  - **A checkpoint row with no outcome, or a "ticket for later" with no ticket:** put it in step 2's table. With `planning.checkpoints: each`, don't create the ticket until the user has seen it; with `log_and_review`, step 2 decides it by recommendation, creates the ticket and logs it.
   - **A ticket already linked to DONE but missing its parent or Components:** set them now; it's DONE's ticket either way (see "Set or clear a parent" in the tracker adapter).
 
-  A concern that only ever lived in a session's report can't be found from the tracker. Step 2 asks the user about anything run-slice's state file mentions that has no tracker record.
+  A concern that only ever lived in a session's report can't be found from the tracker. Anything run-slice's state file mentions that has no tracker record goes in step 2's table: with `each`, step 2 asks the user about it; with `log_and_review`, it's decided by recommendation and logged.
 - **Every test in the epic:** each story's tests in EPIC so far ("A story's tests"), and each one's state: marked automated ("Mark a test automated"), closed by a manual run ("Manual tests"), or neither, leaving out retired tests (the tests adapter's "Retire a test").
 - **The stacks:** every PR for EPIC in each repo, its head, its base, and each check's newest completed result (`gh pr view <n> -R <repo.github> --json statusCheckRollup`; ignore runs a newer push cancelled).
 - **Plan changes:** commits on the plan branch since the slice started, and the decisions recorded in `<team.state_dir>/DONE.md` if it exists.
@@ -57,7 +57,12 @@ Show the user one table, with a recommendation and a one-line reason for each it
 | 1 | PROJ-2819 Get started names the wrong key | 2789 exploratory | Next slice | 2790 changes the key list Get started reads |
 | 2 | PROJ-2830 Billing page spacing | From this slice? (found by the wide search) | Later, if from this slice; otherwise leave it alone | Created during the slice under the epic, but not linked to it |
 
-This is the only stop in the skill. Wait for the user's decisions, then carry them out without asking again. A candidate the user confirms as this slice's gets its "relates to" link to DONE, and its parent and Components if missing; one they don't confirm is left untouched.
+Then, by `planning.checkpoints`:
+
+- **`log_and_review` (the default):** still write the table above, with each item's place and why, and show it in the report: it's what's logged and what the user reviews. Don't stop for it. Carry out each recommendation, and log each row in the decisions log (`run-slice`, "Checkpoints: decide, log, review"). A candidate from the wide search stays untouched, logged with "From this slice?" as its question, for the user's review. When run-slice runs alone, this table goes in its end-of-slice review message; under `build-epic`, the user reviews it with the whole log before release QA. When this skill runs on its own (the user said "wrap up PROJ-X", not run-slice or `build-epic`), log to `<team.state_dir>/<EPIC>-decisions.md` and the epic's **Decisions** comment, and review at the end (Report). An item whose place would add or drop an acceptance criterion or a story still stops for the user.
+- **`each`:** this is the only stop in the skill. Wait for the user's decisions, then carry them out without asking again.
+
+A candidate the user confirms as this slice's gets its "relates to" link to DONE, and its parent and Components if missing; one they don't confirm is left untouched.
 
 ## 3. Keep the epic's Carry-over comment
 
@@ -110,5 +115,7 @@ Anything the user must do goes first, in a 🙋 **Your turn** block, one line pe
 | Epic tests | pass/fail per test, and anything reopened |
 | NEXT kickoffs | what changed in each, and that each is current |
 | Stacks | PRs and checks, rebased or not, local stack state |
+
+**Run on its own, with `log_and_review`:** end the report with the review. Show this run's rows of the decisions log (the sorting, as decided and carried out, and any "From this slice?" candidate), say that anything the user reverses is carried out now, and stop for their answers. Then carry out what they reverse, and write each answer in the row's **Reviewed** column ("kept", or "reversed: <their choice>"), in the file and the comment. Run by run-slice or `build-epic`, leave this out: they hold the review.
 
 If DONE was the last slice, end with: "Last slice done. Next: `release-qa` for EPIC."
