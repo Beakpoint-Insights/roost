@@ -101,6 +101,7 @@ After every step and every checkpoint, update `<team.state_dir>/STORY.md`:
 - the roost this run uses (from step 0), and the session names and refs, and the directory each reported
 - with `fresh_per_slice`, each session you started: its id, its name and its directory, the moment `claude --bg` prints them
 - the slice's start time and its time budget, and where the budget came from (step 1)
+- each stop for the user (a real stop, the apply checkpoint, an `each` checkpoint, a blocker only the user can clear): when it started and when the user answered, so that time isn't counted toward the budget
 - each step: done, its outcome, PRs and commits from the session's report
 - each checkpoint: the list, and each row's decision: the user's, word for word, or, with `log_and_review`, the one you made (it's in the decisions log too)
 - tickets you created
@@ -311,7 +312,7 @@ Then:
 ## Cutting a slice
 
 A slice is cut to its job, not trimmed, when either of these happens:
-- **It has run for twice its budget,** counted from the start time in the state file. Check at every wake: each session's report, each idle notice, and every progress update (the update prompt carries the budget for this).
+- **It has run for twice its budget,** counted from the start time in the state file, leaving out the time stopped for the user (a real stop, the apply checkpoint, an `each` checkpoint, a blocker only the user can clear), which the state file records. Check at every wake: each session's report, each idle notice, and every progress update (the update prompt carries the budget for this).
 - **The user says it's taking too long,** in any words ("this is taking way too long", "why is this still going", "can we wrap this up"). Cut in that same turn. Don't trim one item and carry on, and don't ask what to cut, or whether to.
 
 The cut:
@@ -337,7 +338,7 @@ Whenever you've sent work to a session and are waiting on it (a kickoff, fixes, 
 ```
 roost progress update for {STORY} (epic {EPIC}). Read-only: don't message any session.
 
-The slice's budget is {BUDGET} hours. First work out the time used so far, from the start time in {STATE_DIR}/{STORY}.md. If it's twice the budget or more, write no update: cut the slice now, as the run-slice skill's "Cutting a slice" says (the one exception to read-only). Otherwise put the time used in the update, for example "2h 10m of 4h".
+The slice's budget is {BUDGET} hours. First work out the time used so far, from the start time in {STATE_DIR}/{STORY}.md, leaving out the stops for the user it records. If it's twice the budget or more, write no update: cut the slice now, as the run-slice skill's "Cutting a slice" says (the one exception to read-only). Otherwise put the time used in the update, for example "2h 10m of 4h".
 
 Check the evidence first: each session's transcript tail and last-activity time ({SESSIONS}), new commits on the slice's branches, each PR's checks and mergeStateStatus, open review threads, whether every stack.services URL answers, the stack's telemetry if the roost config has stack.telemetry, and any reports or idle notices received. Never report "working" without that check.
 
