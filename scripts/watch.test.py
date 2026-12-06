@@ -356,6 +356,24 @@ class RateLimit(unittest.TestCase):
         self.assertEqual(w.poll(at("15:02")), [
             "15:02 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
 
+    def test_checks_that_finished_during_a_rate_limit_at_arm_time_are_reported(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): ("error", "gh-rate-limited.txt")})
+        w = watcher(runner, prs=["603"])
+        self.assertEqual(len(w.poll(at("14:00"))), 1, "rate limited")
+        runner.prs[("acme/acme-api", 603)] = "pr-603-done.json"
+        self.assertEqual(w.poll(at("15:00")), [], "the first read isn't a silent baseline, but the list must hold")
+        self.assertEqual(w.poll(at("15:02")), [
+            "15:02 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
+
+    def test_checks_that_finished_after_a_failed_first_call_are_reported(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): ("error", "gh-not-found.txt")})
+        w = watcher(runner, prs=["603"])
+        self.assertEqual(len(w.poll(at("14:00"))), 1, "the error")
+        runner.prs[("acme/acme-api", 603)] = "pr-603-done.json"
+        self.assertEqual(w.poll(at("14:02")), [])
+        self.assertEqual(w.poll(at("14:04")), [
+            "14:04 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
+
     def test_another_gh_error_is_said_once(self):
         runner = FakeRunner(prs={("acme/acme-api", 999): ("error", "gh-not-found.txt")})
         w = watcher(runner, prs=["999"])

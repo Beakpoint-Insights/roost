@@ -261,10 +261,12 @@ class Watcher:
         checks = pr.get("statusCheckRollup") or []
         names = sorted(self._name(c) for c in checks)
         before = self.pr_state.get((repo, number))
-        first = before is None
+        # Only what the watcher's first poll finds is the baseline. A PR first
+        # read later (its first call failed) may have finished checks since.
+        first = self.polls == 0
         # GitHub lists a workflow's checks only once it has queued them, so a
         # list that grew since the last poll may still be growing.
-        steady = not first and before["sha"] == sha and before["names"] == names
+        steady = before is not None and before["sha"] == sha and before["names"] == names
         self.pr_state[(repo, number)] = {"branch": branch, "merge": pr.get("mergeStateStatus") or "UNKNOWN",
                                          "sha": sha, "names": names}
         if not all(self._final(c) for c in checks):
