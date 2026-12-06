@@ -1,6 +1,6 @@
 ---
 name: release-qa
-description: QA an epic before release on the local environment. Check the environment without changing it, run the browser e2e suite and sort every failure, do exploratory testing in a real browser, file reproduced bugs in the tracker, and give a release call. Use when the user asks for release QA, a bug-hunting pass, or "is this epic ready to release".
+description: QA an epic before release on the local environment. Check the environment without changing it, run the browser e2e suite and sort every failure, do exploratory testing in a real browser through subagents that judge the screenshots and report in text, file reproduced bugs in the tracker, and give a release call. Use when the user asks for release QA, a bug-hunting pass, or "is this epic ready to release".
 ---
 
 # Release QA
@@ -43,7 +43,7 @@ Run `e2e.run_all`, with the environment variables the flag state needs. Scenario
 
 Put every failed scenario in one bucket before doing anything else:
 
-- **Product bug:** the app does the wrong thing. Reproduce it by hand in the browser; file it if it reproduces.
+- **Product bug:** the app does the wrong thing. A subagent reproduces it by hand in the browser and files it if it reproduces, briefed as step 3 says, with the failing scenario and its output in place of a charter. This session doesn't open the browser.
 - **Test bug:** the app is right and the test is wrong (stale selector, timing, old expectation). Don't file; report it with the fix you'd suggest.
 - **Environment problem:** something local is missing (a service, credentials, data). Missing data you can load with `stack.test_data` isn't a reason to stop: load it and re-run. Don't file; report it.
 - **Flaky:** re-run that scenario alone up to twice (`e2e.run_tags` with `"@<tag>"`). If it passes, report it as flaky with the failure output.
@@ -52,11 +52,26 @@ A failure in an unrelated suite can still be this epic's regression if it happen
 
 ## 3. Explore
 
-Use the Playwright browser tools against the app services in `stack.services`. Create throwaway accounts with the suite's email pattern (`qa.test_account_email`), never a real account.
+Subagents (below) explore the charters with the Playwright browser tools, against the app services in `stack.services`. They create throwaway accounts with the suite's email pattern (`qa.test_account_email`), never a real account.
 
 Write charters from the epic's flows, highest release risk first: the new-user path, wrong-identity and error paths, deep links and old URLs, password and session flows, invitations, roles, and logout. Always include general hygiene on every screen the epic touches: console errors, failed network calls, redirect loops, layout at phone width, keyboard-only use, and error messages a normal person could understand. Go off-charter when something looks odd.
 
+**Each charter runs in a subagent, never in this session, so screenshots stay out of it.** A screenshot read here rides along on every later turn. Give each charter, or a small batch of related ones, to a subagent with the `Agent` tool, one at a time (they share the browser).
+
+The subagent sees nothing of this conversation, so its brief holds everything it needs:
+- **To explore:** the charters; the app's URLs from `stack.services`; the account pattern; the intended behaviour (the epic's flow table, or the story's prototype screen and states); the hygiene checks above; and "go off-charter when something looks odd".
+- **To file bugs:** "Load the team config with `roost-config` first, and read its tracker and tests adapter notes." Then step 4 of this skill, with the tracker's project and how its keys are written ("Keys" in the tracker adapter), the epic key, the run's label, Components when `tracker.components_required`, `qa.security_label`, roost's severity scale ("Severity" in `roost-config`), the tests adapter's "Create a test" and "Update a test's scenarios" for each behaviour bug's test, and the environment (flags, branches and SHAs).
+- **To end with:** "Take, read and judge the screenshots yourself. Return text only, never an image: what you checked for each charter, what failed, the bugs you filed or commented on (key, summary, severity, and each one's test), anything odd that wasn't a bug, and the path of every screenshot you took."
+
+Its report is what this session uses for the report (step 5). So this session's part of step 3 is the briefs, the subagents, and their reports: it needs no browser of its own, anywhere in this skill.
+
+**Without the `Agent` tool,** this session can't start subagents, and it doesn't run the charters itself instead. The charters it couldn't run make the call "Not ready", and go under 🙋 **Your turn** in the report (step 5), with what's needed: a session that can start subagents.
+
+**Never read a full-size screenshot in this session.** When you must look at one yourself (to settle a doubt about a subagent's report, say), shrink a copy and read only the copy: `python3 <this skill's folder>/scripts/shrink_image.py <screenshot> [<copy>]` makes one 800 px on its long side with whichever of `sips`, ImageMagick or Pillow is installed, and prints the copy's path. If it can't make one (none is installed, or each one installed failed), don't read the image: ask a subagent to look at it and describe it.
+
 ## 4. File bugs
+
+The subagents file the bugs, following this step, and report each one's key: step 3's subagents the bugs their charters find, and step 2's the product bugs they reproduce. This session files none itself. A screenshot goes into a bug as a file, by its path: attaching it doesn't mean reading it, and this session never reads a full-size one (step 3).
 
 Before filing, search for duplicates: the epic's existing bugs and a text search on the symptom. If one exists, comment with the new evidence instead. If a closed bug is back, file a new one linked as "relates to" and call it a regression.
 
@@ -78,7 +93,7 @@ Problems with the test setup itself (for example "the e2e suite doesn't start") 
 
 ## 5. Report
 
-Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where. Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then start with the call: "Not ready: 2 release blockers, PROJ-2840 (Sign-up loses the plan on a refresh) and PROJ-2841 (Keys page shows another account's keys)." or "Ready, with 3 bugs at severity 3 or 4." With `bugs.file_all` (the default), every bug you filed whose severity is in `bugs.fix_now_severities` (default 0 to 2) blocks release; the rest are filed and left. When `build-epic` runs this, it sends each blocker to be fixed without asking (`build-epic` step 4, item 9). Run on its own, this skill fixes nothing: list the blockers in the report, each with its owning repo, and say that `run-bug` (or `bug-bash` in that repo's session) fixes them. Name every ticket with its summary ("Naming tickets" in `roost-config`). Then:
+Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where. Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Charters that weren't run (step 3, without the `Agent` tool) go in that block, one line each, and make the call "Not ready". Then start with the call: "Not ready: 2 release blockers, PROJ-2840 (Sign-up loses the plan on a refresh) and PROJ-2841 (Keys page shows another account's keys)." or "Ready, with 3 bugs at severity 3 or 4." With `bugs.file_all` (the default), every bug you filed whose severity is in `bugs.fix_now_severities` (default 0 to 2) blocks release; the rest are filed and left. When `build-epic` runs this, it sends each blocker to be fixed without asking (`build-epic` step 4, item 9). Run on its own, this skill fixes nothing: list the blockers in the report, each with its owning repo, and say that `run-bug` (or `bug-bash` in that repo's session) fixes them. Name every ticket with its summary ("Naming tickets" in `roost-config`). Then:
 
 1. Environment: flags, branches and SHAs.
 2. e2e: passed, failed and skipped counts, with each failure in its bucket.
