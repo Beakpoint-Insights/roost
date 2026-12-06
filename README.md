@@ -229,6 +229,15 @@ Every skill needs the team config. Install fails quietly if a skill's tools aren
 | `release-qa` | Tracker access; for an app, Playwright MCP and the local stack already running; otherwise test access |
 | `write-runbook`, `pair-runbook` | A checkout of the repo your runbooks live in, and tracker access for the sub-tasks |
 
+## roost's hooks
+
+The plugin ships two Claude Code hooks (`hooks/hooks.json`), which keep a long orchestrator run on roost's skills. Both act only in a session that is running `build-epic`, `run-slice`, `run-bug` or `review-epic`; everywhere else they do nothing. They need `python3` on your `PATH`.
+
+- **The skill guard** checks each agent brief, cross-session message and `claude --bg` or `claude -p` command the orchestrator sends. It passes one whose first line starts with a roost skill's name and a colon ("run-slice: backend kickoff for PROJ-2788"), one that names `roost:<skill>`, `/code-review` or `/security-review`, and one marked `[roost-step: none — <reason>]` for a message that isn't a step. It denies anything else, and tells the orchestrator to reload the step's skill with the Skill tool and follow it. Messages to `main`, and messages with no text, always pass.
+- **The post-compaction reminder** runs after a compaction, and tells the orchestrator to reload the orchestrator skill and the current step's skill with the Skill tool before the next step, rather than work from the summary.
+
+Claude Code has no switch for one plugin's hooks. To turn them off, set `"disableAllHooks": true` in a settings file, which turns off every hook, your own included. Disabling the roost plugin turns them off too, along with its skills.
+
 ## Your own skills
 
 Skills that only make sense for your team (a roadmap in your company's format, a report for your board) belong in a private plugin of your own, next to your config. roost's skills can call them: for example, `shape-epic` asks the skill in `roadmap.skill` to put an epic on the roadmap.
