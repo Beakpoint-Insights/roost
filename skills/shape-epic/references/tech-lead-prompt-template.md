@@ -27,7 +27,7 @@ The sources for each value:
 | Starting points, known gaps | A read of each repo the epic touches |
 | Blockers | Dependencies in the epic and story descriptions, plus the tracker status of what they point to |
 | Hard-parts components, data assumptions | The components the epic changes (a read of the code), and the data facts its decisions rest on (queries and results in the epic's comments and this session) |
-| Existing tools | The design's "Existing tools considered" section (phase 3) |
+| Existing tools | The epic's `tools:` comment (phase 3): the section, or a link to it in the design doc |
 | `{{REVIEWER}}` | The person running `shape-epic`: their first name, from "Who am I" in the tracker adapter. They approve the plan. |
 | `{{LEAD_REPO}}` | CONFIG `planning.lead_repo` |
 | `{{OTHER_REPOS}}` | CONFIG every other repo the epic touches, by `name`, as sibling folders (`../<name>`). If there are none, delete the sentence that names them. |
@@ -187,7 +187,7 @@ Use the **{{PLAN_SKILL}}** skill. Invoke it; don't imitate it.
     <!-- FILL: the data facts the epic's decisions already rest on, with the query or comment each came from, and any the shaping conversation assumed without checking. -->
 12. **Use an existing tool before writing one.** Give the plan a section headed **Existing tools considered**. For each piece of tooling the plan adds (a CI check, a linter, a scanner, a generator, a script), list the established tools that already do it, say which one is used and why, and plan to configure it. Write your own only when none fits, and say why each one doesn't. A plan that adds no tooling says so in one line.
     *In this epic:* {{CL_EXISTING_TOOLS}}
-    <!-- FILL: the design's "Existing tools considered" section (phase 3), or "none: the design adds no tooling". -->
+    <!-- FILL: the "Existing tools considered" section from the epic's `tools:` comment (phase 3), or "none: the design adds no tooling". -->
 ---
 
 ## 4. Stop for approval
