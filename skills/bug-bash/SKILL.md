@@ -1,6 +1,6 @@
 ---
 name: bug-bash
-description: Fix a list of bugs from the tracker in this repo, one branch each, test-first, with each fix placed by its parent (on the epic's GitHub stack for a bug in an unreleased epic, or its own PR from main for a standalone bug), moving each ticket through In Progress and Ready for Release. When a fix needs another repo, hand it off with pasteable comments instead of touching it. Use when the user gives a list of bugs to fix, says "bug bash", or pastes a "Big Bug Fix Bash" prompt.
+description: Fix a list of bugs from the tracker in this repo, one branch each, test-first, with each fix placed by its parent (on the epic's GitHub stack for a bug in an unreleased epic, or its own PR from main for a standalone bug), moving each ticket through In Progress and Ready for Release. By default (`bugs.file_all`), problems found along the way are filed as bugs with a severity, and those at severity 0 to 2 in this repo join the list and are fixed too, without asking. When a fix needs another repo, hand it off with pasteable comments instead of touching it. Use when the user gives a list of bugs to fix, says "bug bash", or pastes a "Big Bug Fix Bash" prompt.
 ---
 
 # Bug Bash
@@ -33,7 +33,7 @@ Name the branch for the ticket (`PROJ-XXXX`). Several bugs of the same epic stac
 
 ## For each bug, in order
 
-1. **Read the ticket** and its links. Reproduce or confirm the problem in code before fixing it. If the ticket is wrong or already fixed, say so, move nothing, and go to the next bug.
+1. **Read the ticket** and its links. Reproduce or confirm the problem in code before fixing it. If the ticket is wrong or already fixed, say so, move nothing, and go to the next bug. With `bugs.file_all` (the default), a bug with no severity label gets one now ("Severity" in `roost-config` and the tracker adapter); one you're asked to fix is fixed whatever its severity.
 2. **Assign it and start it:** assign the ticket to the person running this session (see "Who am I" in the tracker adapter) and move it to `tracker.statuses.in_progress`.
 3. **Branch** where the table above says. For an epic bug, follow the `stacked-prs` skill.
 4. **Test first.** Write a test that fails because of the bug, watch it fail, then fix. If a test-first approach isn't reasonable, make sure at least one test covers the problem afterwards. If the bug has a test (`release-qa` files one with every behaviour bug), automate its scenario as part of the fix with `automate-tests`, and mark that test automated once it passes (the tests adapter's "Mark a test automated"). If it has none and the behaviour could regress, add one first ("Create a test"; a new test when the covering one is already marked automated).
@@ -61,13 +61,16 @@ Don't change the other repo. Instead, for that ticket:
 - **No worktrees.** Stage your own files by path.
 - **Use the local stack freely.** Start or stop it whenever a fix or test needs it, as `stack.how` says, and never use `stack.never`. If the config has `stack.telemetry.logs`, check the stack's own errors with it before calling a fix done.
 - **A fix that adds a migration**, when `deploy.migrations_run_on_deploy` is false, needs a deploy note: the "Migrations to apply" comment and pre-deploy sub-tasks described in `stacked-prs`. Add or update them yourself, and say so in the report.
-- **Tickets you create** (for problems found along the way) get the epic as parent, Components, and a "relates to" link to the bug they came from.
-- **Stay on the list.** Note unrelated problems you find in the final report, don't fix them.
+- **Problems found along the way:** with `bugs.file_all` (the default), file each as a bug with its severity, the epic as parent (none for a standalone bug's), Components, and a "relates to" link to the bug it came from. One whose severity is in `bugs.fix_now_severities` (default 0 to 2) and is in this repo joins the end of the list and is fixed the same way, without asking; any other is filed and left. Log each choice as a decision ("Severity" in `roost-config`): in the epic's decisions log when an orchestrator sent you, otherwise in the report's table. With `bugs.file_all: false`, file only the ones worth a ticket, with the same parent and links, and don't fix them.
+- **Stay on the list,** and the bugs that join it. Note unrelated problems in the final report; don't fix them.
 
 ## Report
 
 Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where. Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then start with the outcome: "All 7 bugs handled: 5 Ready for Release, 2 back in To Do with hand-offs." Then one table:
 
-| Bug | Branch / PR | Status | Note |
-|---|---|---|---|
-| PROJ-XXXX | `PROJ-XXXX-…` / #NNN | Ready for Release | |
+| Bug | Severity | Branch / PR | Status | Note |
+|---|---|---|---|---|
+| PROJ-2840 (Sign-up loses the plan on a refresh) | 1 | `PROJ-2840-…` / #NNN | Ready for Release | |
+| PROJ-2851 (Retry button misaligned) | 4 | | Filed, left | Found along the way |
+
+Every ticket in the report is named with its summary ("Naming tickets" in `roost-config`).

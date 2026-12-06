@@ -115,7 +115,7 @@ In the orchestrator:
 
 1. Each repo's session builds its part from its kickoff comment, in the config's order. The stack's owner starts the local stack between them, so a later repo builds against the earlier one's real work.
 2. The session with the e2e suite checks the story's tests with `verify-slice-tests`, and every session runs `/code-review` on its stack.
-3. **Checkpoint:** the orchestrator puts the test results and review findings in one list, each with a recommendation (fix now, ticket for later, or skip), takes the recommendation, and logs each decision with its reason in a decisions file and a **Decisions** comment on the epic. It stops only for a row that changes the story's scope or spends money. To decide every row yourself, set `planning.checkpoints: each`.
+3. **Checkpoint:** the orchestrator puts the test results and review findings in one list. Every finding is filed as a bug with a severity from 0 to 4; severities 0 to 2 are fixed now, test-first, and 3 and 4 are filed and left (`bugs.file_all` and `bugs.fix_now_severities`). It takes that rule, or each row's own recommendation, and logs each decision with its reason in a decisions file and a **Decisions** comment on the epic. It stops only for a row that changes the story's scope or spends money. To decide every row yourself, set `planning.checkpoints: each`.
 4. The sessions fix the "fix now" items test-first, and the e2e session tests the slice by hand in a real browser. Any bugs it finds are decided and logged the same way.
 5. `slice-handoff` sorts what's left over into the next slice, before release, or later (logged the same way), runs every test in the epic so far, and rewrites the next story's kickoff comments to match what was actually built.
 
@@ -126,7 +126,7 @@ Then the next story starts, with no need to ask. Each repo's part of each slice,
 After the last slice, `build-epic` carries on:
 
 1. The "before release" items are fixed (bugs through `run-bug` and `bug-bash`), and every test in the epic runs once more.
-2. `review-epic` has every session review the whole epic against `main`, plus a security review of the server code, looking hardest at code no slice review saw. **You decide** each finding.
+2. `review-epic` has every session review the whole epic against `main`, plus a security review of the server code, looking hardest at code no slice review saw. Each finding is filed with a severity and decided by it, like a slice's, and logged for your review (set `bugs.file_all: false` to decide each finding yourself).
 3. **You review the decisions log:** every decision made for you during the slices, in one table. Anything you reverse is fixed before release.
 4. `close-out-epic` gives every open ticket a place: fixed before release, moved to a follow-up epic, or standalone. **You confirm** the places. Once the release ships, it checks production runs the epic and offers to draft its release note.
 5. The e2e session runs `release-qa`: the full e2e run, exploratory testing, and a release call.
@@ -141,7 +141,7 @@ The skills start work without asking and stop only for your decisions:
 
 - answering `shape-epic`'s questions and approving the tech lead's plan;
 - the decisions log, once before release QA (or each slice's checkpoint and each handoff's sorting, with `planning.checkpoints: each`), and anything that changes scope or spends money;
-- the `review-epic` findings and the `close-out-epic` places;
+- the `close-out-epic` places;
 - each command of the rollout, which you run yourself, and each stage's gate;
 - anything only you can do, such as unlocking commit signing or answering a permission prompt in one of the sessions. Those are listed first, under 🙋 **Your turn**.
 
@@ -179,7 +179,7 @@ The skills are grouped by where they fit in the development cycle, in order.
 | `run-slice` | Drives one slice from kickoff to done through the repo sessions: kickoff prompts, the local stack, test checks, code review, fixes and exploratory testing, deciding each checkpoint by its recommendation and logging it for your review |
 | `slice-handoff` | Closes out a finished slice before the next starts: sorts its carried-over work, runs every test in the epic so far, rewrites the next slice's kickoffs, and checks every stack |
 | `run-bug` | Fixes one or more bugs through the repo sessions: triages each, assigns it to you, puts the fix on the epic's stack or on its own PR from `main`, builds each repo's part in order, and checks the test, the test scenario and CI. Starts without asking |
-| `review-epic` | Before release, has every session run a whole-epic `/code-review` at high effort against `main` (plus `/security-review` on the server code), marks code that was never reviewed, and brings the findings to one checkpoint |
+| `review-epic` | Before release, has every session run a whole-epic `/code-review` at high effort against `main` (plus `/security-review` on the server code), marks code that was never reviewed, and files every finding with a severity, fixing severities 0 to 2 without asking |
 | `close-out-epic` | Before an epic is released, gives every open ticket a place (fix before release, the epic's follow-up epic, or standalone), moves the deferred ones out with a link back, and after the release checks every ticket ended done |
 | `retro` | After a session, reads its transcript through a script and suggests changes to the setup it ran in, as one ranked list: each with its evidence, what skipping it costs, and a Checked or Hypothesis recommendation. Nothing changes until you decide; then each accepted change gets a home (a config edit for you, a ticket, or a check to run) |
 | `stacked-prs` | Puts branches and PRs on the right `gh stack`, with the "Stacked on" banner, and fixes conflicts on the one branch that has them |

@@ -119,6 +119,23 @@ The local environment the sessions run and test against. *Optional.* Leave it ou
 | `checkpoints` | *Optional.* `log_and_review` (the default): `run-slice`'s checkpoints (step 3's review list, step 5's exploratory bugs, and, under `build-epic`, step 6's "start the next slice?") and `slice-handoff`'s sorting table don't stop for the user. The orchestrator takes the skill's own recommendation for each row, carries it out, and logs it in `<team.state_dir>/<EPIC>-decisions.md` (or `<STORY>-decisions.md` when `run-slice` runs alone) and one **Decisions** comment on the epic. `build-epic` shows the whole log for the user's review before release QA. When `run-slice` runs alone, step 6 is that review: it stops at the end of the slice with the sorting table and every row of the log. Anything reversed is fixed before release. The plan approval, the apply checkpoint, anything that changes product scope or spends money, blockers only the user can clear, and close-out still stop. `each`: every checkpoint stops for the user's decision, and there's no decisions log. |
 | `sessions` | *Optional.* `fresh_per_slice` (the default): `run-slice` starts a fresh background session in each repo for each slice, named for the story, and stops it after `slice-handoff` (once the next kickoffs are current, or after the last slice); `build-epic` starts its own for planning and the before-release work. `reuse`: the user's open sessions do every slice. |
 
+## `tickets`
+
+*Optional.* How skills write tickets for people.
+
+| Key | Meaning |
+|---|---|
+| `name_with_summary` | *Optional.* `true` (the default): every ticket a skill writes in text for a person (a status table, a `Next:` line, a checkpoint row, a kickoff, a report, the Carry-over comment, a close-out comment) is its key and its summary, "#155 (run-slice: a fresh repo session for each slice)", never the bare key. In a table, a row with the key and a summary or item column is enough ("Naming tickets" in `roost-config`). `false`: bare keys are allowed. |
+
+## `bugs`
+
+*Optional.* What happens to the problems skills find (review findings, exploratory bugs, QA bugs).
+
+| Key | Meaning |
+|---|---|
+| `file_all` | *Optional.* `true` (the default): every finding becomes a bug ticket with its severity, under the epic and linked to the story, and the severities in `fix_now_severities` are fixed now without asking ("Severity" in `roost-config`). Each choice is logged as a decision. `false`: each skill's own rule applies: `run-slice` step 3's recommendation (fix what the slice introduced or what blocks the goal; ticket the rest), decided and logged or the user's with `planning.checkpoints: each`; `review-epic`'s findings, `run-bug`'s new problems and `release-qa`'s release blockers go to the user; and findings are filed only when they're ticketed. |
+| `fix_now_severities` | *Optional.* The severities fixed now, without asking, when `file_all` is on. Default `[0, 1, 2]`. Within a slice, only the ones the slice introduced or that block the goal; older ones are filed for before release. The rest are filed and left. |
+
 ## `deploy`
 
 *Optional.* Leave it out when nothing is deployed (a plugin released as a package, say): skills then skip migration notes, deploy tickets and runbook steps that need it.

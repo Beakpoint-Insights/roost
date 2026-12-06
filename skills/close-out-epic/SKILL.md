@@ -29,13 +29,13 @@ For each ticket, note what it's about (from its summary, description and links),
 | **Follow-up epic** | It's still about this epic's feature, and it's the kind of work you'd plan together with the rest of the feature's leftovers (hardening, edge cases, polish of the same screens and endpoints). |
 | **Standalone** | It came up during the work but isn't about the feature: shared infrastructure, logging, tooling, lint, local development. It belongs with general engineering work. |
 
-Judge each the `triage-ticket` way: is it real, who does it hurt, how badly. Show one table, with a recommendation and a one-line reason each:
+Judge each the `triage-ticket` way: is it real, who does it hurt, how badly. With `bugs.file_all`, a bug whose severity ("Severity" in `roost-config`) is in `bugs.fix_now_severities` is **Before release**. Show one table, with a recommendation and a one-line reason each, each ticket named with its summary:
 
 | # | Ticket | Recommendation | Why |
 |---|---|---|---|
-| 1 | PROJ-2814 Onboarding loses focus on a 400 | Before release | Accessibility failure in sign-up, the epic's main flow |
-| 2 | PROJ-2813 Page through more than 100 keys | Follow-up epic | API keys feature; no customer near 100 keys at launch |
-| 3 | PROJ-2828 Fix the 44 lint errors | Standalone | Not about the feature |
+| 1 | PROJ-2814 (Onboarding loses focus on a 400) | Before release | Accessibility failure in sign-up, the epic's main flow |
+| 2 | PROJ-2813 (Page through more than 100 keys) | Follow-up epic | API keys feature; no customer near 100 keys at launch |
+| 3 | PROJ-2828 (Fix the 44 lint errors) | Standalone | Not about the feature |
 
 **This is the only stop.** Wait for the user's decisions, then carry them all out without asking again. If any ticket is "before release", say the close-out finishes when those are done, and come back to step 5 then.
 
@@ -59,7 +59,7 @@ Set and clear parents as the tracker adapter says ("Set or clear a parent"). Rea
 
 ## 5. Close the epic out
 
-- Keep one **Close-out** comment on EPIC, starting with the heading "Close-out": what shipped (the stories), and what was deferred, as a table of ticket, where it went (follow-up epic key, or standalone), and why. Link the follow-up epic. The first run creates it; a later run (for example after release QA defers more) finds it by that heading and rewrites it in place by its ID, as the Carry-over comment is kept. Never post a second one.
+- Keep one **Close-out** comment on EPIC, starting with the heading "Close-out": what shipped (the stories), and what was deferred, as a table of ticket (its key and summary), where it went (the follow-up epic's key and summary, or standalone), and why. Link the follow-up epic. The first run creates it; a later run (for example after release QA defers more) finds it by that heading and rewrites it in place by its ID, as the Carry-over comment is kept. Never post a second one.
 - Update the Carry-over comment, if the epic has one, so it says nothing is left over.
 - Check that no ticket under EPIC is still open, at any depth, other than the "before release" ones being worked on, the deploy ticket with its sub-tasks, person-owned tasks, and after-release manual tests. Say the count.
 
@@ -76,5 +76,5 @@ Run this part again once production runs the epic's code, and confirm that first
 
 ## Report
 
-Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2306 closed out: 9 tickets to PROJ-2900 (follow-ups), 5 standalone, 0 left open." Then the deferred table from the closing comment. After the release ships: "PROJ-2306 shipped in API 3.20.0 and UI 3.3.0; 0 tickets left open; release syncs checked. Want me to draft its release notes?"
+Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2306 (Self-serve API keys) closed out: 9 tickets to PROJ-2900 (Self-serve API keys: follow-ups), 5 standalone, 0 left open." Then the deferred table from the closing comment. After the release ships: "PROJ-2306 (Self-serve API keys) shipped in API 3.20.0 and UI 3.3.0; 0 tickets left open; release syncs checked. Want me to draft its release notes?"
 

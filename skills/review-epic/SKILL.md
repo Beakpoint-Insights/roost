@@ -1,6 +1,6 @@
 ---
 name: review-epic
-description: Review a whole epic's code before it's released, in every repo it touches, against main. Each repo's session runs /code-review at high effort on everything the epic's stack changes, and the lead repo's session also runs /security-review, looking for what slice-by-slice reviews miss (how the slices interact, fixes layered on fixes, code that was never reviewed). Findings come back to one checkpoint for the user's decisions (fix now, ticket for later, skip), then go to the owning session. Use before release QA (build-epic calls it), before merging a big stack, or when the user asks "has this epic been reviewed?" or "review the whole epic". Run it from a separate orchestrator session, like run-slice.
+description: Review a whole epic's code before it's released, in every repo it touches, against main. Each repo's session runs /code-review at high effort on everything the epic's stack changes, and the lead repo's session also runs /security-review, looking for what slice-by-slice reviews miss (how the slices interact, fixes layered on fixes, code that was never reviewed). By default (`bugs.file_all`), every finding is filed as a bug with a severity from 0 to 4 under the epic, severities 0 to 2 (`bugs.fix_now_severities`) go to the owning session to be fixed without asking, the rest are left filed, and each choice is logged as a decision; with `bugs.file_all` off, findings come back to one checkpoint for the user's decisions (fix now, ticket for later, skip). Use before release QA (build-epic calls it), before merging a big stack, or when the user asks "has this epic been reviewed?" or "review the whole epic". Run it from a separate orchestrator session, like run-slice.
 ---
 
 # Review Epic
@@ -35,18 +35,21 @@ Send each session one message (they can all run at once):
 - **Focus on what slice reviews miss:** how the slices interact end to end; fixes layered on fixes; secrets, tokens and authorization across the whole flow; data and migrations; concurrency; error paths and accessibility across the flow; duplicated code left between slices; tests that pass for the wrong reason.
 - **Point it at** the never-reviewed PRs from step 1.
 - **Grade every finding,** drop false positives (and say how many), and don't fix anything yet.
-- **Report:** numbered findings, each with severity, `file:line`, the PR and story it came from, whether that code had been reviewed before, and what the session would do.
+- **Report:** numbered findings, each with its severity on roost's scale (0 to 4, "Severity" in `roost-config`; a real security finding is severity 0 or 1, one number), `file:line`, the PR and story it came from, whether that code had been reviewed before, and what the session would do.
 
-## 3. Checkpoint: the user decides
+## 3. Decide each finding
 
-One combined list for every repo, bottom line first ("2 Important findings in never-reviewed code, 9 Minor"), with a recommendation for each: **fix now**, **ticket for later**, or **skip** (with why). Judge security findings the `triage-ticket` way. This is the skill's only stop.
+One combined list for every repo, bottom line first ("2 findings at severity 1 in never-reviewed code, 9 at severity 3 or 4"), each finding with its severity and, for each, **fix now**, **ticket for later** (with `bugs.file_all`, **file and leave**), or **skip** (with why, only for a finding that isn't real). Judge security findings the `triage-ticket` way: a real one is severity 0 or 1, one number.
+
+- **With `bugs.file_all` (the default):** the severity decides ("Severity" in `roost-config`): a severity in `bugs.fix_now_severities` is fixed now, the rest are filed and left. Don't ask the user. Log each row in the epic's decisions log (`run-slice`, "Checkpoints: decide, log, review"), with the severity as its reason, so the user reviews it with the rest before release; show the list in the report. A finding whose fix would add or drop an acceptance criterion or a story still stops for the user.
+- **With `bugs.file_all: false`:** this is the skill's only stop. Wait for the user's decisions.
 
 ## 4. Carry the decisions out
 
 - **Fix now:** send each to the owning session, the way `run-bug` sends a fix: test-first, one commit per finding (signed, if `vcs.signed_commits`), on the epic's stack (a new branch on top), with a PR title that follows `vcs.pr_title`. Then the fix's own diff gets a quick `/code-review`, and its PR goes into the epic's Release order comment.
-- **Ticket for later:** create the ticket under EPIC with Components, a "relates to" link to the story the code came from, and a description that stands on its own. `close-out-epic` decides later whether it stays or moves.
-- Post one `review-epic:` comment on EPIC with the findings table and each decision, so the review is on the record.
+- **File the tickets:** with `bugs.file_all`, a bug for every finding, before its fix is sent, with its severity label ("Severity" in the tracker adapter); with `false`, only the "ticket for later" ones. Each goes under EPIC with Components, a "relates to" link to the story the code came from, and a description that stands on its own. A fix-now bug is named in its fix's message and commit. `close-out-epic` decides later whether a filed-and-left one stays or moves.
+- Post one `review-epic:` comment on EPIC with the findings table (each finding's severity, and its ticket named with its summary) and each decision, so the review is on the record.
 
 ## Report
 
-Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2306 reviewed: 14 findings, 3 fixed, 6 ticketed, 5 skipped; PRs never reviewed before: 7." Then the findings table with each decision and its outcome.
+Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2306 (Self-serve API keys) reviewed: 14 findings filed, 3 fixed (severity 0 to 2), 9 left (severity 3 or 4), 2 skipped as not real; PRs never reviewed before: 7." Then the findings table with each severity, decision and outcome, each ticket named with its summary.

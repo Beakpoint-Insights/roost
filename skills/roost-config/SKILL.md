@@ -1,12 +1,14 @@
 ---
 name: roost-config
-description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool. Every other roost skill uses this first, before it reads or changes anything. Use it directly when the user asks "what does roost know about our setup?" or "which config is roost using?".
+description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool, and the team's standing rules the other skills follow (how tickets are named, and bug severities). Every other roost skill uses this first, before it reads or changes anything. Use it directly when the user asks "what does roost know about our setup?" or "which config is roost using?".
 user-invocable: false
 ---
 
 # Roost Config
 
 roost's skills describe a way of working. Everything specific to one team (its tracker and project, its repos, its local stack, its branching and deploy rules, its design system) lives in one config file. Load it before doing anything else, and use its values wherever a skill names a config key.
+
+**This skill only loads the config and states the rules; it does no work.** When the request came straight here and it's about work (where a slice or epic stands, a checkpoint's findings, a bug to fix), invoke the skill that does it next (`run-slice`, `build-epic`, `review-epic`, `run-bug`, …) with the Skill tool, and answer by that skill.
 
 **Read the config before any other call.** Don't send a tracker, GitHub or other tool call in the same batch as reading the config, and never guess a value it holds (a site, a cloud ID, a project key, a repo name). Wait for the config, then use its values.
 
@@ -105,6 +107,40 @@ A repo with `apply_gate` holds code that changes real resources when applied (Op
 `deploy.runbooks.never_run_against` applies to every session, not only `pair-runbook`: a session never changes anything there itself. Reading (a plan, a describe, a list) is fine unless the user says otherwise.
 
 When the config has only one repo, there's one session, no cross-repo handoff, and "each repo, in order" is just that repo.
+
+## The team's standing rules
+
+Two rules every skill follows, on by default. A team turns one off in its config.
+
+### Naming tickets
+
+With `tickets.name_with_summary` (default `true`), every ticket a skill writes for a person is its key and its summary: "#155 (run-slice: a fresh repo session for each slice)", "PROJ-2788 (API key on Get started)", never "#155" or "PROJ-2788" alone. That covers status tables, `Next:` lines, checkpoint and decision rows, kickoffs, reports, progress updates, the Carry-over and Left open tables, and close-out comments: anywhere a person reads it. In a table, a row with the key in one column and its summary in another (Summary, Slice, Item or Question) is enough. Pull requests, commits and branches don't need summaries. When you don't have a ticket's summary, read it from the tracker before writing the key; when you can't read it, write "PROJ-2788 (summary unknown)", never the bare key. A file path or branch named for a ticket (`PROJ-2788-frontend`, a state file) is fine as it is, but don't show a state file's path to a person in place of saying "the state file". Examples in roost's skills that show a bare key show where the key goes; write its summary with it.
+
+With `false`, bare keys are allowed.
+
+### Severity
+
+The skills that find problems (`run-slice`, `build-epic`, `review-epic`, `release-qa`, `bug-bash`, `run-bug`) apply this; to decide a checkpoint's findings, use the skill that runs the checkpoint, with this section as its rule. Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets one severity on this scale: a single number with its one-line reason, not a range or "at least". Pick the most likely; it can change when the fixing session learns more. The labels and definitions are the ones teams use in their trackers:
+
+| Severity | Label | Means |
+|---|---|---|
+| 0 | `severity:0-critical` | System crash, data loss, or core functionality completely broken; testing cannot continue. |
+| 1 | `severity:1-major` | Major feature fails with no workaround, or severe service degradation. |
+| 2 | `severity:2-medium` | Functional defect exists, but a temporary or acceptable workaround is available. |
+| 3 | `severity:3-low` | Small annoyance, UI/UX glitch, or minor error with little impact on core usage. |
+| 4 | `severity:4-trivial` | Typos, misaligned text, or visual styling issues that do not affect functionality. |
+
+A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is **severity 0 or 1** when it's real: never lower. Judge it from the finding and the code; don't hold its fix for a separate triage round. The fixing session's test, written first, is what confirms it: a finding the test shows isn't real is closed with that evidence.
+
+With `bugs.file_all` (default `true`), every finding is filed as a bug with its severity label ("Severity" in the tracker adapter), under the epic, with a "relates to" link to the story (a standalone bug's fix links its own ticket instead). Then, without asking the user:
+- a severity in `bugs.fix_now_severities` (default `[0, 1, 2]`) is **fixed now**, test-first, by the session that owns the code. Within a slice (`run-slice`), that's only a finding the slice introduced or one that blocks the story's or the epic's goal; an older one is filed for **before release** and fixed in `build-epic`'s before-release work, so a slice's fix loop ends. Skills that run before release (`review-epic`, `release-qa`) fix every one now;
+- any other severity is **filed and left**: its ticket is where it goes.
+
+Give each finding's decision in those words, "file it, severity 1, fix now" or "file it, severity 4, leave it". When a run can't reach the tracker or the sessions, say so once, in one line, and still give each finding its decision; don't restate the decisions as things that didn't happen ("no bug filed"), which reads as the finding not being filed.
+
+Log each of those choices as a decision in the decisions log (`run-slice`, "Checkpoints: decide, log, review"), with the severity as its reason. With `planning.checkpoints: each`, the team has asked to decide every checkpoint: the severity gives the recommendation, and the user still decides. A finding already filed (search first) gets its severity checked, not a second ticket. A row that changes scope (dropping an acceptance criterion) is still a real stop, whatever its severity.
+
+With `false`, each skill's own rule applies (`run-slice` step 3's recommendation: fix what the slice introduced or what blocks the goal, ticket the rest; `review-epic`'s findings, `run-bug`'s new problems and `release-qa`'s release blockers go to the user), and findings are filed only when they're ticketed.
 
 ## When you stop for the user
 

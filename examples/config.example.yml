@@ -101,6 +101,13 @@ planning:
   # sessions: fresh_per_slice   # or: reuse (the sessions you already have open)
   # checkpoints: log_and_review  # or: each (stop at every slice checkpoint)
 
+# tickets:
+#   name_with_summary: true      # or: false (bare ticket keys allowed)
+
+# bugs:
+#   file_all: true               # or: false (each skill's own rule; review-epic, run-bug and QA bugs go to you)
+#   fix_now_severities: [0, 1, 2]
+
 deploy:
   migrations_run_on_deploy: true
   migration_apply: npm run migrate

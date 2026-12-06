@@ -20,7 +20,7 @@ Being asked to fix the bug is the go-ahead. Don't ask for another one. Tell the 
 
 For each ticket, judge it the `triage-ticket` way, by reading the ticket and the code, without changing anything:
 
-- **Real, and the ticket is right:** go on.
+- **Real, and the ticket is right:** go on. With `bugs.file_all` (the default), give it a severity label if it has none ("Severity" in `roost-config` and the tracker adapter). A bug the user asked you to fix is fixed whatever its severity.
 - **Wrong, already fixed, or not worth fixing:** don't start it. Put it in one message to the user with what you found and a recommendation (close it, change it, or fix something else), and wait for their decision on those tickets only. Carry on with the others.
 
 ## 2. Decide where each fix goes
@@ -68,14 +68,14 @@ A bug is done when all of these are true:
 - its PR is where step 2 says, and every check's newest completed result passes;
 - for an epic bug, its PR is in the epic's Release order comment;
 - if it added a database migration and `deploy.migrations_run_on_deploy` is false, a deploy note covers it: the **Migrations to apply** comment and the staging and production pre-deploy sub-tasks, on the epic's deploy ticket or, for a standalone bug, on the bug itself (see `stacked-prs`). Add or update them if they're missing.
-- the owning session ran `/code-review` on the fix's own diff (its branch against the branch below it, or `main` for a standalone bug), and each finding is fixed, or decided by the user like any other finding.
+- the owning session ran `/code-review` on the fix's own diff (its branch against the branch below it, or `main` for a standalone bug), and each finding is handled: with `bugs.file_all`, filed with its severity and fixed now when the severity is in `bugs.fix_now_severities`, without asking; with `false`, fixed, or decided by the user like any other finding.
 
-Then move the ticket to `tracker.statuses.ready_for_release` (without stacking, once the user has merged its PRs; "Without stacking" in `roost-config`) (a session that already did is fine; read it back). New problems a session found along the way become tickets for later only with the user's decision: list them in the report with a recommendation.
+Then move the ticket to `tracker.statuses.ready_for_release` (without stacking, once the user has merged its PRs; "Without stacking" in `roost-config`) (a session that already did is fine; read it back). New problems a session found along the way: with `bugs.file_all` (the default), file each as a bug with its severity, under the bug's epic (or standalone, for a standalone bug) and linked to the bug it came from; send the ones whose severity is in `bugs.fix_now_severities` to their owning session as new bugs (step 2 on), without asking; leave the rest filed. Log each choice as a decision ("Severity" in `roost-config`): in the epic's decisions log for an epic bug, and in the report's table either way. With `bugs.file_all: false`, they become tickets for later only with the user's decision: list them in the report with a recommendation.
 
 ## Report to the user
 
-Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2822 fixed on the PROJ-2306 stack (#580), Ready for Release." Then one row per bug:
+Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2822 (Spans without attributes crash the exporter) fixed on the PROJ-2306 (Self-serve API keys) stack (#580), Ready for Release." Then one row per bug, each ticket named with its summary ("Naming tickets" in `roost-config`):
 
-| Bug | Where | PR | Test | Status |
-|---|---|---|---|---|
-| PROJ-2822 | PROJ-2306 stack | #580 | `ProcessRequest_SpanWithoutAttributes_…` failed first, passes | Ready for Release |
+| Bug | Severity | Where | PR | Test | Status |
+|---|---|---|---|---|---|
+| PROJ-2822 (Spans without attributes crash the exporter) | 1 | PROJ-2306 (Self-serve API keys) stack | #580 | `ProcessRequest_SpanWithoutAttributes_…` failed first, passes | Ready for Release |
