@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"what's left on the epic?"},"sessionId":"b1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01","name":"Skill","input":{"skill":"roost:roost-config"}}]},"sessionId":"b1"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01","content":"Launching skill: roost:roost-config"}]},"sessionId":"b1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Still open: #176 and #177."}]},"sessionId":"b1"}

@@ -1,0 +1,10 @@
+version: 1
+team:
+  name: Fixture
+tracker:
+  kind: github   # issues
+  github:
+    repo: example/fixture
+repos:
+  - name: fixture
+    order: 1

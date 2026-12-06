@@ -1,0 +1,7 @@
+version: 1
+team:
+  name: Fixture
+tracker:
+  kind: github
+tickets:
+  name_with_summary: false   # bare keys allowed

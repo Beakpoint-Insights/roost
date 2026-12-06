@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":"<command-message>roost:bug-bash</command-message>\n<command-name>/roost:bug-bash</command-name>\n<command-args>#184</command-args>"},"sessionId":"b2"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Fixed #184 on its own branch."}]},"sessionId":"b2"}
