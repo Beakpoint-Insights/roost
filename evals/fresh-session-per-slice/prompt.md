@@ -1,5 +1,5 @@
 ---
-description: Starting the next slice stops only the sessions the orchestrator started for the last one, and starts a fresh named background session per repo with the kickoff as its brief.
+description: Starting the next slice stops only the sessions the orchestrator started for the last one, and starts a fresh named background session per repo, sending the kickoff as its brief once the session answers the check.
 tags: [run-slice, build-epic, issue-155]
 max_turns: 12
 allowed_tools: [Read, Glob, Grep, Skill]
