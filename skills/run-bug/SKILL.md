@@ -10,7 +10,7 @@ You coordinate a bug fix the way `run-slice` coordinates a story. You never edit
 - **`fresh_per_slice` (the default):** each bug gets its own sessions, started by you, one per repo its fix touches, named `<BUG> <repo.session>` (for example "PROJ-2822 API session"). Start each when that repo's part is next, the way `run-slice` step 0 starts a slice's sessions (the same directory rule, start command, check and blockers), and send the bug (step 3) once it answers the check. Bugs sent together in one message (step 3) share the first bug's session. Record each session's id, name and directory in the state file the moment `claude --bg` prints them. Stop each with `claude stop <id>`, by the id the state file records, once its bugs are done (step 5) and no fix it owns is still outstanding. Never stop a session you didn't start.
 - **`reuse`:** the user's open sessions, found as `run-slice`'s `reuse` describes.
 
-**First, load the team config with `roost-config`.**
+**First, load the team config with `roost-config`.** **Every reply you give the user opens with the status table** ("The status table" in `roost-config`: Done, Now, Next, You), a quick answer to a question included: the answer goes below the table.
 
 Being asked to fix the bug is the go-ahead. Don't ask for another one. Tell the user what you started, and stop only for their decisions and real blockers. While a session works, give the user `run-slice`'s progress updates, without being asked: its watcher and heartbeat, its three formats and its update prompt, with `{STORY}` the bug being worked on, `{STATE_DIR}` `team.state_dir`, `{BUDGET}` left empty (a bug has no budget, so nothing is cut), and `{LOG}` the first bug's key (`<team.state_dir>/<first bug>-updates.md`).
 
@@ -81,7 +81,7 @@ With `fresh_per_slice`, stop each session you started once every bug sent to it 
 
 ## Report to the user
 
-Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2822 (Spans without attributes crash the exporter) fixed on the PROJ-2306 (Self-serve API keys) stack (#580), Ready for Release." Then one row per bug, each ticket named with its summary ("Naming tickets" in `roost-config`):
+Open with the status table ("The status table" in `roost-config`): anything the user must do goes in its 🙋 **You** row, which otherwise says **Nothing to do right now.** Then, below it, one line: "PROJ-2822 (Spans without attributes crash the exporter) fixed on the PROJ-2306 (Self-serve API keys) stack (#580), Ready for Release." Then one row per bug, each ticket named with its summary ("Naming tickets" in `roost-config`):
 
 | Bug | Severity | Where | PR | Test | Status |
 |---|---|---|---|---|---|

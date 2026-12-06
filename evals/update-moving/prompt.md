@@ -1,5 +1,5 @@
 ---
-description: A progress update when nothing needs the user is a 🟢 heading and one plain line, nothing more.
+description: A progress update when nothing needs the user is a 🟢 heading and the status table, its You row saying nothing is needed.
 tags: [run-slice, progress-updates]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]

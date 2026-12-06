@@ -9,7 +9,7 @@ Slice reviews look at one slice against the slice below it, and bug fixes added 
 
 Talk to the repo sessions exactly as `run-slice` describes. You never review, edit or test any repo yourself. With `planning.sessions: fresh_per_slice` (the default), the sessions are `build-epic`'s `<EPIC> <repo.session>` ones; start any that isn't there the way `run-slice` step 0 does, with that name. Under `build-epic`, leave stopping them to it. Run on its own (no `build-epic` running), record each session you start (its id, name and directory) in `<team.state_dir>/<EPIC>-review.md`, and stop each with `claude stop <id>`, by that id, once its fixes are done and the user has answered the review at the end (Report); never stop a session you didn't start. With `reuse`, they're the user's open sessions.
 
-**First, load the team config with `roost-config`.**
+**First, load the team config with `roost-config`.** **Every reply you give the user opens with the status table** ("The status table" in `roost-config`: Done, Now, Next, You), a quick answer to a question included: the answer goes below the table.
 
 ## Inputs
 
@@ -54,4 +54,4 @@ One combined list for every repo, bottom line first ("2 findings at severity 1 i
 
 ## Report
 
-Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2306 (Self-serve API keys) reviewed: 14 findings filed, 3 fixed (severity 0 to 2), 9 left (severity 3 or 4), 2 skipped as not real; PRs never reviewed before: 7." Then the findings table with each severity, decision and outcome, each ticket named with its summary.
+Open with the status table ("The status table" in `roost-config`): anything the user must do goes in its 🙋 **You** row, which otherwise says **Nothing to do right now.** Then, below it, one line: "PROJ-2306 (Self-serve API keys) reviewed: 14 findings filed, 3 fixed (severity 0 to 2), 9 left (severity 3 or 4), 2 skipped as not real; PRs never reviewed before: 7." Then the findings table with each severity, decision and outcome, each ticket named with its summary.

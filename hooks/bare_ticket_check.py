@@ -6,8 +6,8 @@ writes for a person is its key and its summary (roost-config, "Naming tickets").
 In a session that has loaded a roost skill, this hook reads the reply that's
 about to end the turn and, if it names a ticket by its key alone, blocks the
 stop once, listing the bare keys, so the reply is sent again with each ticket
-named. It never blocks when a Stop hook is already continuing the turn
-(`stop_hook_active`), so it can't loop.
+named. It never blocks again once it has blocked this chain of stops
+(roost_session's blocked_already), so it can't loop.
 
 A key is GitHub-style `#123` (two or more digits) when the team config's
 `tracker.kind` is `github`, and `<PROJECT>-123` when it is `jira`. Code spans, code blocks and
@@ -29,7 +29,9 @@ import sys
 # -I leaves the script's own folder off sys.path; add it back for roost_session.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from roost_session import loaded_skill, skill_names  # noqa: E402
+from roost_session import blocked_already, last_assistant_text, loaded_skill, remember_block, skill_names  # noqa: E402
+
+HOOK = "bare-ticket-check"
 
 # --- The team config, found the way roost-config finds it -------------------
 
@@ -135,15 +137,21 @@ def _strip_code_links_and_commits(text):
     return _KEY_IN_BRACKETS_AFTER_TEXT.sub("", text)
 
 
+# A status-table row label ("✅ **Done**", roost-config's "The status table"):
+# the row's name, not a ticket's summary.
+_STATUS_ROW_LABEL = re.compile(r"^[^\w]*(?:done|now|next|you)[^\w]*$", re.IGNORECASE)
+
+
 def _drop_named_table_rows(text, key):
     """Blanks each table row that holds a key and, in another cell, some text
-    (its summary), wherever the key's column is."""
+    (its summary), wherever the key's column is. A status-table row label isn't
+    a summary."""
     lines = []
     for line in text.split("\n"):
         if line.lstrip().startswith("|"):
             cells = line.strip().strip("|").split("|")
             if any(key.search(c) for c in cells) and any(
-                not key.search(c) and re.search(r"[^\W\d_]", c) for c in cells
+                not key.search(c) and re.search(r"[^\W\d_]", c) and not _STATUS_ROW_LABEL.match(c) for c in cells
             ):
                 line = ""
         lines.append(line)
@@ -174,48 +182,6 @@ def bare_refs(text, project=None, github=True):
 # --- The reply ---------------------------------------------------------------
 
 
-def _from_the_user(content):
-    """True for a user message the person sent (a string, or parts with text
-    and no tool result), not a tool result going back to Claude."""
-    if isinstance(content, str):
-        return True
-    if not isinstance(content, list):
-        return False
-    kinds = {b.get("type") for b in content if isinstance(b, dict)}
-    return "text" in kinds and "tool_result" not in kinds
-
-
-def last_assistant_text(path):
-    """The text of the transcript's last assistant reply in the current turn;
-    a new user message starts a new reply. Empty when it can't read."""
-    text = ""
-    if not isinstance(path, str) or not path:
-        return text
-    try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                try:
-                    record = json.loads(line)
-                except ValueError:
-                    continue
-                if not isinstance(record, dict):
-                    continue
-                message = record.get("message")
-                message = message if isinstance(message, dict) else {}
-                content = message.get("content")
-                if record.get("type") != "assistant" and message.get("role") != "assistant":
-                    if record.get("type") == "user" and _from_the_user(content):
-                        text = ""
-                    continue
-                if isinstance(content, list):
-                    parts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
-                    if parts:
-                        text = "\n".join(p for p in parts if isinstance(p, str))
-    except OSError:
-        return ""
-    return text
-
-
 def reason_for(refs):
     return (
         "roost's bare-ticket check: your reply names these tickets by their key alone: "
@@ -229,7 +195,7 @@ def reason_for(refs):
 
 def decide(data, environ=os.environ):
     """The block reason for one Stop hook input, or None to pass."""
-    if data.get("stop_hook_active"):
+    if blocked_already(data, HOOK):
         return None
     path = find_config(data.get("cwd"), environ)
     if path is None:
@@ -265,6 +231,7 @@ def main():
         return 0
     reason = decide(data)
     if reason:
+        remember_block(data, HOOK)
         json.dump({"decision": "block", "reason": reason}, sys.stdout)
     return 0
 

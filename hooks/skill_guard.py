@@ -20,14 +20,7 @@ import sys
 # -I leaves the script's own folder off sys.path; add it back for roost_session.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from roost_session import loaded_skill, skill_names  # noqa: E402
-
-ORCHESTRATORS = ("build-epic", "run-slice", "run-bug", "review-epic")
-
-
-def running_orchestrator(transcript_path):
-    """True when the transcript shows a roost orchestrator skill was loaded."""
-    return loaded_skill(transcript_path, ORCHESTRATORS)
+from roost_session import ORCHESTRATORS, running_orchestrator, skill_names  # noqa: E402,F401
 
 
 _FIRST_LINE = re.compile(r"([a-z0-9][a-z0-9-]*):")
@@ -58,14 +51,63 @@ _CLAUDE_WORD = re.compile(
     r"(?:(?:\w+=\S*|nohup|env|command|exec|time|sudo|timeout(?:\s+-\S+)*\s+\S+)\s+)*"
     r"(?:\S*/)?claude(?=\s|$)"
 )
-# Anywhere after it (a flag may follow the brief): --bg, -p or --print.
-_SESSION_FLAG = re.compile(r"(?<!\S)(?:--bg|-p|--print)(?=\s|$|[;&|)`])")
+# Anywhere in the same command after it (a flag may follow the brief): --bg, -p or --print.
+_SESSION_FLAG = re.compile(r"(?<!\S)(?:--bg|-p|--print)(?=\s|$)")
+# Subcommands that never start a session, whatever flags follow.
+_NO_SESSION = {"agents", "stop", "attach", "logs"}
+
+
+def _own_words(command, start):
+    """The words of the simple command that starts at `start`, with quoted text
+    and $(...) left out, up to the first unquoted ;, &, |, newline, ) or
+    backtick (a redirect such as 2>&1 isn't a separator)."""
+    out = []
+    i, n = start, len(command)
+    quote, depth = None, 0
+    while i < n:
+        c = command[i]
+        if quote == "'":
+            quote = None if c == "'" else quote
+        elif c == "\\":
+            i += 1
+        elif depth:
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+            elif c == "'":
+                end = command.find("'", i + 1)
+                i = n if end < 0 else end
+        elif c == "$" and command[i + 1 : i + 2] == "(":
+            depth = 1
+            i += 1
+        elif quote == '"':
+            quote = None if c == '"' else quote
+        elif c in "'\"":
+            quote = c
+        elif c == "&" and out and out[-1] in "<>":
+            out.append(c)
+        elif c in ";&|\n)`":
+            break
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def starts_session(command):
-    """True when the command starts a Claude session with a prompt."""
-    command = command.replace("\\\n", " ")
-    return any(_SESSION_FLAG.search(command, m.end()) for m in _CLAUDE_WORD.finditer(command))
+    """True when the command starts a Claude session with a prompt: a `claude`
+    command (not agents, stop, attach or logs) with --bg, -p or --print among
+    its own words."""
+    command = _HEREDOC.sub("", command.replace("\\\n", " "))
+    for m in _CLAUDE_WORD.finditer(command):
+        words = _own_words(command, m.end())
+        first = words.split(None, 1)[:1]
+        if first and first[0] in _NO_SESSION:
+            continue
+        if _SESSION_FLAG.search(words):
+            return True
+    return False
 
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
 

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(ROOT, "hooks", "bare_ticket_check.py")
@@ -66,7 +67,7 @@ class Run:
         to leave ROOST_CONFIG unset. Returns (exit code, parsed stdout or None,
         stderr)."""
         data = {
-            "session_id": "test-session",
+            "session_id": "test-" + uuid.uuid4().hex,
             "hook_event_name": "Stop",
             "cwd": cwd or self.cwd,
             "stop_hook_active": False,
@@ -78,6 +79,7 @@ class Run:
         data.update(extra)
         env = {k: v for k, v in os.environ.items() if k != "ROOST_CONFIG"}
         env["HOME"] = self.home
+        env["TMPDIR"] = self.dir.name
         if config is not None:
             env["ROOST_CONFIG"] = config if os.path.isabs(config) else fixture(config)
         proc = subprocess.run(
@@ -142,8 +144,24 @@ class HookTest(unittest.TestCase):
 
     # Block once: never when a Stop hook is already continuing the turn.
 
-    def test_stop_hook_active_passes(self):
-        self.assertPasses("Still open: #176.", stop_hook_active=True)
+    def test_stop_hook_active_after_its_own_block_passes(self):
+        session = "test-" + uuid.uuid4().hex
+        self.assertBlocks("Still open: #176.", session_id=session)
+        self.assertPasses("Still open: #176.", session_id=session, stop_hook_active=True)
+
+    def test_stop_hook_active_after_another_hooks_block_still_checks(self):
+        # Another Stop hook (the status-table check) blocked; this one hasn't yet.
+        self.assertBlocks("Still open: #176.", stop_hook_active=True)
+        self.assertPasses("Still open: #176 (Guard the hooks).", stop_hook_active=True)
+
+    def test_a_new_stop_forgets_the_last_block(self):
+        session = "test-" + uuid.uuid4().hex
+        self.assertBlocks("Still open: #176.", session_id=session)
+        self.assertPasses("All done.", session_id=session)
+        self.assertBlocks("Still open: #176.", session_id=session, stop_hook_active=True)
+
+    def test_stop_hook_active_without_session_passes(self):
+        self.assertPasses("Still open: #176.", session_id=None, stop_hook_active=True)
 
     # Gating: only a session that loaded a roost skill is checked.
 
@@ -264,6 +282,13 @@ class HelperTest(unittest.TestCase):
     def test_key_in_last_table_column_with_summary_before(self):
         self.assertEqual(self.hook.bare_refs("| Item | Ticket |\n|---|---|\n| Guard the hooks | #176 |"), [])
         self.assertEqual(self.hook.bare_refs("| #176 | #177 |"), ["#176", "#177"])
+
+    def test_status_table_label_is_not_a_summary(self):
+        bare = self.hook.bare_refs
+        table = "| | |\n|---|---|\n| ✅ **Done** | Fixed #155 |\n| ⏭️ **Next** | you merge #160 |\n| 🙋 **You** | **Nothing to do right now.** |"
+        self.assertEqual(bare(table), ["#155", "#160"])
+        named = "| | |\n|---|---|\n| ✅ **Done** | Fixed #155 (Fresh sessions) |\n| ⏭️ **Next** | you merge #160 (Status table) |"
+        self.assertEqual(bare(named), [])
 
     def test_markdown_links_left_alone(self):
         self.assertEqual(self.hook.bare_refs("See [#176](https://github.com/o/r/issues/176)."), [])

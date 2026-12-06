@@ -38,7 +38,7 @@ Read everything first; decide nothing yet. Don't trust that the slice recorded e
 - **Plan changes:** commits on the plan branch since the slice started, and the decisions recorded in `<team.state_dir>/DONE.md` if it exists.
 - **NEXT's kickoff comments,** one per repo, titled with each repo's `kickoff_title`.
 
-Leave the tests' shared setup out of the open tickets (the tests adapter's "Shared setup", where it's a ticket: it's part of the epic's tests), and close any whose tests are all done. Leave manual tests with `When: after release` out too ("Manual tests" in the tests adapter): they wait for the release, like person-owned tasks; name them in the report. Leave person-owned tasks (labelled `tracker.person_task_label`) out of all of this: they aren't carried-over work. If one's "When" is "after" DONE, put a reminder for its owner in the report's 🙋 **Your turn** block.
+Leave the tests' shared setup out of the open tickets (the tests adapter's "Shared setup", where it's a ticket: it's part of the epic's tests), and close any whose tests are all done. Leave manual tests with `When: after release` out too ("Manual tests" in the tests adapter): they wait for the release, like person-owned tasks; name them in the report. Leave person-owned tasks (labelled `tracker.person_task_label`) out of all of this: they aren't carried-over work. If one's "When" is "after" DONE, put a reminder for its owner in the report's 🙋 **You** row.
 
 ## 2. Sort the carried-over work
 
@@ -107,7 +107,7 @@ Rewrite each comment as one whole, current text. Don't add "Update:" notes to th
 
 ## Report
 
-Anything the user must do goes first, in a 🙋 **Your turn** block, one line per action; leave it out when there's nothing. Then one line: "PROJ-2789 (API keys page) handed off: 3 items into PROJ-2790 (Key rotation), 1 before release, 4 later; all 9 epic tests pass." Every ticket in the report is named with its summary. Then:
+Open with the status table ("The status table" in `roost-config`): anything the user must do goes in its 🙋 **You** row, which otherwise says **Nothing to do right now.** Then, below it, one line: "PROJ-2789 (API keys page) handed off: 3 items into PROJ-2790 (Key rotation), 1 before release, 4 later; all 9 epic tests pass." Every ticket in the report is named with its summary. Then:
 
 | Area | Result |
 |---|---|

@@ -118,6 +118,26 @@ With `tickets.name_with_summary` (default `true`), every ticket a skill writes f
 
 With `false`, bare keys are allowed.
 
+### The status table
+
+Every reply an orchestrator gives the user (`run-slice`, `build-epic`, `run-bug`, `review-epic`, `close-out-epic`, `slice-handoff`, `release-qa`), quick answers and checkpoints included, and every progress update, opens with this table, so the user learns what's happening, what's next and what they must do in the same place every time:
+
+| | |
+|---|---|
+| ✅ **Done** | What finished since the last reply, or "Nothing new" |
+| 🔄 **Now** | What's running, and who's running it, for example "The API session: fixing 2 review threads on PR #603" |
+| ⏭️ **Next** | What happens next, each step with who does it ("I", a named session, or "you"), and when the user will hear |
+| 🙋 **You** | **Nothing to do right now.** Or a numbered list of actions, each bolded, saying exactly what and where |
+
+- **The table comes first,** before any heading, prose or other table. Only a progress update's heading goes above it (`run-slice`, "Progress updates while sessions work"). Details go below it: the report's one-line outcome, its own tables, findings, evidence.
+- **Always the four rows, in this order,** under an empty header row. Keep each cell short; several items in one cell are numbered in it ("1. … 2. …").
+- **The You row is always there, as the last row.** When nothing needs the user, it says **Nothing to do right now.** in bold; that, or anything like it ("nothing needed", "you have nothing to do"), appears nowhere else in the reply. Otherwise it lists each action, bolded, saying exactly what and where (for a background session waiting on a permission prompt, `claude attach <id>`), and a decision with your recommendation. Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs.
+- **Every Next step names who does it:** "I", a named session ("the UI session"), or "you". Never "we", and never a step with no actor ("#1331 merges" is "you merge #1331 (…)" or "the API session merges …"). A step for the user is in the You row too. Say when the user will hear next ("I'll report when PR #603's checks finish").
+- **Every ticket in it is named with its summary** ("Naming tickets").
+- **A read-only Status answer is the exception** (`run-slice`'s "where are we?"): its own status table is the answer and comes first, as `run-slice` says, without this one.
+
+In a session running `build-epic`, `run-slice`, `run-bug` or `review-epic`, roost's status-table check (a Stop hook) sends a reply that doesn't open with this table, or with a Status table, back once to be rewritten.
+
 ### Severity
 
 This section states the rule; the skill running the work applies it: `run-slice` in a slice, `build-epic`, `review-epic`, `release-qa`, `bug-bash` or `run-bug`. A question about what to do with findings mid-slice is `run-slice`'s: load it and decide there, not from this section alone. Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets one severity on this scale: a single number with its one-line reason, not a range or "at least". Pick the most likely; it can change when the fixing session learns more. The labels and definitions are the ones teams use in their trackers:
@@ -144,9 +164,9 @@ With `false`, each skill's own rule applies (`run-slice` step 3's recommendation
 
 ## When you stop for the user
 
-Every roost skill stops for the user at its checkpoints. End each stop with the exact next step, as a question that names the skill or phase it starts ("Next: `slice-handoff` for PROJ-2789, then the PROJ-2790 kickoffs. Go ahead?"), with your recommendation when there's a choice. The user should never have to work out what "keep going" will do.
+Every roost skill stops for the user at its checkpoints. Put the exact next step in the stop's You row (in an orchestrator's status table, "The status table" above; otherwise at the end), as a question that names the skill or phase it starts ("**Go ahead with `slice-handoff` for PROJ-2789, then the PROJ-2790 kickoffs?**"), with your recommendation when there's a choice. The user should never have to work out what "keep going" will do.
 
-**A stop for a blocker isn't a checkpoint.** When you stop because something only the user can fix is missing (a session that isn't open, a tool or connection this session doesn't have, a sign-in), say what's missing and what you'll do once it's there, as a statement: "Once both sessions are open, I'll pick up at slice 4." Don't ask whether to go ahead; being asked to do the work was the go-ahead. A decision the skill gives the user is different: if one is open (which artifact to build, where a doc goes), still put it to them, with your recommendation, so they can answer while the blocker is being fixed.
+**A stop for a blocker isn't a checkpoint.** When you stop because something only the user can fix is missing (a session that isn't open, a tool or connection this session doesn't have, a sign-in), say what's missing (the You row's action) and what you'll do once it's there (a Next step), as a statement: "Once both sessions are open, I'll pick up at slice 4." Don't ask whether to go ahead; being asked to do the work was the go-ahead. A decision the skill gives the user is different: if one is open (which artifact to build, where a doc goes), still put it to them, with your recommendation, so they can answer while the blocker is being fixed.
 
 ## The signed-in browser
 
