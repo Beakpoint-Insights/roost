@@ -59,7 +59,7 @@ Show the user one table, with a recommendation and a one-line reason for each it
 
 Then, by `planning.checkpoints`:
 
-- **`log_and_review` (the default):** don't stop. Carry out each recommendation, and log each row in the decisions log (`run-slice`, "Checkpoints: decide, log, review"). A candidate from the wide search stays untouched, logged with "From this slice?" as its question, for the user's review. When run-slice runs alone, this table goes in its end-of-slice review message; under `build-epic`, the user reviews it with the whole log before release QA. An item whose place would add or drop an acceptance criterion or a story still stops for the user.
+- **`log_and_review` (the default):** don't stop. Carry out each recommendation, and log each row in the decisions log (`run-slice`, "Checkpoints: decide, log, review"). A candidate from the wide search stays untouched, logged with "From this slice?" as its question, for the user's review. When run-slice runs alone, this table goes in its end-of-slice review message; under `build-epic`, the user reviews it with the whole log before release QA. When this skill runs on its own (the user said "wrap up PROJ-X", not run-slice or `build-epic`), log to `<team.state_dir>/<EPIC>-decisions.md` and the epic's **Decisions** comment, and review at the end (Report). An item whose place would add or drop an acceptance criterion or a story still stops for the user.
 - **`each`:** this is the only stop in the skill. Wait for the user's decisions, then carry them out without asking again.
 
 A candidate the user confirms as this slice's gets its "relates to" link to DONE, and its parent and Components if missing; one they don't confirm is left untouched.
@@ -115,5 +115,7 @@ Anything the user must do goes first, in a 🙋 **Your turn** block, one line pe
 | Epic tests | pass/fail per test, and anything reopened |
 | NEXT kickoffs | what changed in each, and that each is current |
 | Stacks | PRs and checks, rebased or not, local stack state |
+
+**Run on its own, with `log_and_review`:** end the report with the review. Show this run's rows of the decisions log (the sorting, as decided and carried out, and any "From this slice?" candidate), say that anything the user reverses is carried out now, and stop for their answers. Then carry out what they reverse, and write each answer in the row's **Reviewed** column ("kept", or "reversed: <their choice>"), in the file and the comment. Run by run-slice or `build-epic`, leave this out: they hold the review.
 
 If DONE was the last slice, end with: "Last slice done. Next: `release-qa` for EPIC."
