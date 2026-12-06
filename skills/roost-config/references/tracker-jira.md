@@ -43,6 +43,7 @@ A key is `<tracker.jira.project>-1234`, written the same way in text, branch nam
 | **Attach a file** | **The MCP can't upload.** Use REST (below): `POST /rest/api/3/issue/<key>/attachments`. Read the ticket's attachments back and compare the size. |
 | **Read an attachment** | REST (below): `GET /rest/api/3/issue/<key>?fields=attachment`, then fetch the attachment's `content` URL with the same authentication. |
 | **Fix version** | `editJiraIssue` with `fixVersions`, using a version that already exists in the project. |
+| **Severity** | A label, `severity:<n>-<name>` ("Severity" in `roost-config`). Jira labels can't have spaces or descriptions, and a new one is made by using it. List the team's first: `GET /rest/api/3/label` (REST, below) gives every label in the site. Match on the number, and use the team's existing label for that severity. When there's none, use roost's (`severity:2-medium`), and put its definition in the first comment that files the bug. Set it with `editJiraIssue`, sending the existing labels plus the new one (see "Edit fields"). One severity per ticket. |
 
 ## Common searches
 

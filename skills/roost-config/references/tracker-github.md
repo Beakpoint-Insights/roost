@@ -48,6 +48,7 @@ A prompt that must stand alone (the tech lead prompt) introduces the tracker as:
 | **Read an attachment** | Find the gist link in the issue's comments, then `gh gist view <id> --filename "<file name>" --raw > <file>`. For a `.b64` attachment, decode it: `gh gist view <id> --filename "<file name>.b64" --raw \| base64 -d > <file>`. |
 | **Fix version** | `gh issue edit <n> -R R --milestone "<name>"`, using a milestone that already exists. |
 | **List components** | `gh label list -R R --search "<tracker.github.component_prefix>" --json name,description`. |
+| **Severity** | A label, `severity:<n>-<name>` ("Severity" in `roost-config`). List the team's first: `gh label list -R R --search severity --json name,description`. Match on the number: use the team's existing label for that severity (prefer the one with a description when there are two, such as `severity:2-medium` and `severity:2-major`). When there's none for it, create roost's with its definition as the description: `gh label create "severity:2-medium" -R R --description "Functional defect exists, but a temporary or acceptable workaround is available."`. Add it with "Edit fields" (`--add-label`), one severity per ticket. |
 
 ## Common searches
 
