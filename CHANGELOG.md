@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.6.1](https://github.com/Beakpoint-Insights/roost/compare/roost-v1.6.0...roost-v1.6.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **#183:** ship the skill guard and post-compaction reload as plugin hooks ([#185](https://github.com/Beakpoint-Insights/roost/issues/185)) ([9a7a097](https://github.com/Beakpoint-Insights/roost/commit/9a7a0970723bc73826e859d5a526ac793b5bd92a))
+* **#184:** ship the bare-ticket check as a plugin hook ([#188](https://github.com/Beakpoint-Insights/roost/issues/188)) ([7462cf7](https://github.com/Beakpoint-Insights/roost/commit/7462cf7f45c2b1c17bb544bfada35b386f37d421))
+* **#186:** open every orchestrator reply and update with a standard status table ([#189](https://github.com/Beakpoint-Insights/roost/issues/189)) ([856532c](https://github.com/Beakpoint-Insights/roost/commit/856532cf21bd8b638ab91a6131d70e454a853adf))
+
 ## [1.6.0](https://github.com/Beakpoint-Insights/roost/compare/roost-v1.5.0...roost-v1.6.0) (2026-12-06)
 
 
