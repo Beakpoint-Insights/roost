@@ -247,17 +247,33 @@ class Unresolved(unittest.TestCase):
         self.assertEqual(len(repo_calls), 1, "the repo is looked up once")
 
     def test_a_branch_still_missing_after_the_stall_time_is_a_watch_error_once(self):
-        runner = FakeRunner(agents="agents-busy.json",
+        runner = FakeRunner(agents="agents-all-idle.json",
                             branches={("acme/acme-web", "PROJ-2789-frontnd"): ("error", "gh-not-found.txt")})
         w = watcher(runner, branches=["acme/acme-web:PROJ-2789-frontnd"], start="14:00")
-        self.assertEqual(w.poll(at("14:00")), [], "a branch not pushed yet isn't an error at first")
-        self.assertEqual(w.poll(at("14:14")), [])
-        self.assertEqual(w.poll(at("14:16")), [
+        errors = lambda lines: [line for line in lines if "watch error" in line]
+        self.assertEqual(errors(w.poll(at("14:00"))), [], "a branch not pushed yet isn't an error at first")
+        self.assertEqual(errors(w.poll(at("14:14"))), [])
+        self.assertEqual(errors(w.poll(at("14:16"))), [
             "14:16 watch error: branch PROJ-2789-frontnd (acme/acme-web) still isn't on GitHub after 15 minutes;"
             " check its name"])
-        self.assertEqual(w.poll(at("14:18")), [])
+        self.assertEqual(errors(w.poll(at("14:18"))), [])
         repo_calls = [c for c in runner.gh_calls() if c[2] == "repos/acme/acme-web"]
         self.assertEqual(len(repo_calls), 1, "the repo is looked up once")
+
+    def test_a_branch_missing_while_a_session_works_is_not_an_error(self):
+        runner = FakeRunner(agents="agents-busy.json",
+                            branches={("acme/acme-web", "PROJ-2789-frontend"): ("error", "gh-not-found.txt")})
+        w = watcher(runner, branches=["acme/acme-web:PROJ-2789-frontend"], start="14:00")
+        self.assertEqual(w.poll(at("14:00")), [])
+        self.assertEqual(w.poll(at("14:20")), [], "sessions often work longer than 15 minutes before their first push")
+        self.assertEqual(w.poll(at("14:30")), [])
+        runner.agents = "agents-all-idle.json"
+        errors = lambda lines: [line for line in lines if "watch error" in line]
+        self.assertEqual(errors(w.poll(at("14:32"))), [], "the session only just went idle")
+        self.assertEqual(errors(w.poll(at("14:44"))), [], "14 minutes since a session was last seen busy")
+        self.assertEqual(errors(w.poll(at("14:46"))), [
+            "14:46 watch error: branch PROJ-2789-frontend (acme/acme-web) still isn't on GitHub after 15 minutes;"
+            " check its name"])
 
 
 class Sessions(unittest.TestCase):

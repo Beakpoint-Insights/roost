@@ -29,7 +29,8 @@ when:
                 transcript, the last commit and the last time checks ran
   rate limited: GitHub's API limit is used up; no gh calls until its reset
   watch error:  a call failed, a repo isn't found, or a branch still isn't on
-                GitHub after --stall-minutes (each different error once)
+                GitHub after every session has been idle for --stall-minutes
+                (each different error once)
 
 What it finds when it starts is the baseline, and isn't reported. With
 --state, the stall clock's start and the last stall reported are kept in FILE,
@@ -373,6 +374,10 @@ class Watcher:
                 if not self._repo_found(repo, now, lines):
                     return
                 self._moved((repo, branch), None, lines, "")
+                # A session at work may push later: only once every session
+                # is idle does the stall time start counting.
+                if any(self.status.get(name) == "busy" for name in self.sessions):
+                    self.missing[(repo, branch)] = now
                 since = self.missing.setdefault((repo, branch), now)
                 if now - since >= self.stall_seconds:
                     self._error(lines, "branch %s (%s) still isn't on GitHub after %d minutes; check its name"
