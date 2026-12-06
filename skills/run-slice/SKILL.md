@@ -74,7 +74,7 @@ Work out the slice's real state before sending anything. Reading is fine; you st
 3. **The tracker:** STORY's status, its tests ("A story's tests") and each one's state: marked automated ("Mark a test automated"), closed by a manual run ("Manual tests"), or neither, and any tickets already created from this slice (linked "relates to"), so they aren't filed twice.
 4. **The stack:** whether every `stack.services` URL answers (`curl -s -o /dev/null -w '%{http_code}' <url>`). Skip this when every repo the story touches has `local_stack: false`.
 
-Then tell the user what you found and where you're picking up, in one short table, and carry straight on. Being asked to run the slice is the go-ahead; don't ask for another. Stop only for a real blocker: a session that isn't open (with `reuse`; with `fresh_per_slice` you start it), two candidates for one repo, a refused message, or a resume that would act again on decisions the user may have changed (below).
+Then tell the user what you found and where you're picking up, in one short table, and carry straight on. Being asked to run the slice is the go-ahead; don't ask for another. Stop only for a real blocker: with `reuse`, a session that isn't open; with `fresh_per_slice`, a session that can't be started (an untrusted workspace, no `--bg`), a repo directory you don't know, or a new session with no connectivity reply (step 0); two candidates for one repo, a refused message, or a resume that would act again on decisions the user may have changed (below).
 
 | Step | State | Evidence |
 |---|---|---|
