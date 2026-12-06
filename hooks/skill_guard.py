@@ -25,9 +25,9 @@ ORCHESTRATORS = ("build-epic", "run-slice", "run-bug", "review-epic")
 _NAMES = "|".join(re.escape(n) for n in ORCHESTRATORS)
 _LOADED = re.compile(
     r'"name":"Skill","input":\{"skill":"(?:roost:)?(?:' + _NAMES + r')"'
-    r"|<command-name>/roost:(?:" + _NAMES + r")</command-name>"
+    r"|<command-name>/(?:roost:)?(?:" + _NAMES + r")</command-name>"
 )
-_CHEAP = ('"name":"Skill"', "<command-name>/roost:")
+_CHEAP = ('"name":"Skill"', "<command-name>/")
 
 
 def running_orchestrator(transcript_path):
@@ -75,19 +75,30 @@ def names_a_step(text, skills, first_line=True):
     return any(m.group(1).strip() for m in _STEP_NONE.finditer(text))
 
 
-# A command word `claude` (at the start, or after ;, &, |, ( or $( , with any
-# VAR=value before it, and maybe a path), followed on the same line by --bg, -p
-# or --print.
-_STARTS_SESSION = re.compile(
-    r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*(?:\S*/)?claude(?=\s)[^\n;&|]*?(?<!\S)(?:--bg|-p|--print)(?!\S)"
+# A command word `claude`: at the start, or after ;, &, |, (, a backtick or a
+# newline, with any VAR=value or wrapper (nohup, env, command, exec, time,
+# timeout N, sudo) before it, and maybe a path.
+_CLAUDE_WORD = re.compile(
+    r"(?:^|[;&|(`\n])\s*"
+    r"(?:(?:\w+=\S*|nohup|env|command|exec|time|sudo|timeout(?:\s+-\S+)*\s+\S+)\s+)*"
+    r"(?:\S*/)?claude(?=\s|$)"
 )
+# Anywhere after it (a flag may follow the brief): --bg, -p or --print.
+_SESSION_FLAG = re.compile(r"(?<!\S)(?:--bg|-p|--print)(?=\s|$|[;&|)`])")
+
+
+def starts_session(command):
+    """True when the command starts a Claude session with a prompt."""
+    command = command.replace("\\\n", " ")
+    return any(_SESSION_FLAG.search(command, m.end()) for m in _CLAUDE_WORD.finditer(command))
+
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
 
 
 def bash_verdict(command, skills):
     """None to pass, or 'deny' / 'no-brief' for a command that starts a Claude
     session with a brief that isn't a roost step, or whose brief isn't visible."""
-    if not _STARTS_SESSION.search(command):
+    if not starts_session(command):
         return None
     bodies = [m.group(3) for m in _HEREDOC.finditer(command)]
     if any(names_a_step(b, skills) for b in bodies):
@@ -125,6 +136,11 @@ def decide(data, skills=None):
     tool_input = data.get("tool_input")
     if not isinstance(tool_input, dict) or tool not in ("Agent", "SendMessage", "Bash"):
         return None
+    # Inside a subagent (agent_id is set only there), pass: the parent's brief
+    # to it was already checked, and its own calls aren't roost steps, even
+    # when its transcript_path leads back to the orchestrator's skill.
+    if data.get("agent_id"):
+        return None
     if tool == "SendMessage":
         message = tool_input.get("message")
         if tool_input.get("to") == "main" or not isinstance(message, str) or not message.strip():
@@ -133,7 +149,7 @@ def decide(data, skills=None):
         return None
     if tool == "Agent" and not isinstance(tool_input.get("prompt"), str):
         return None
-    if tool == "Bash" and not _STARTS_SESSION.search(tool_input["command"]):
+    if tool == "Bash" and not starts_session(tool_input["command"]):
         return None
     if not running_orchestrator(data.get("transcript_path")):
         return None

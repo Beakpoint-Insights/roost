@@ -46,7 +46,7 @@ Several bugs of one epic stack on each other in the order the user gave.
 ## 3. Start each bug
 
 1. Assign it to the person running this session (see "Who am I" in the tracker adapter) and move it to `tracker.statuses.in_progress`.
-2. Send it to the owning session: "Use the `bug-bash` skill for PROJ-X." Then give the branch and base from step 2, for example: "Branch `PROJ-X` stacked on `PROJ-2790-backend`" or "Branch `PROJ-X` from `main`, its own PR". Add:
+2. Send it to the owning session, with the first line "run-bug: fix PROJ-X with the `bug-bash` skill". Then give the branch and base from step 2, for example: "Branch `PROJ-X` stacked on `PROJ-2790-backend`" or "Branch `PROJ-X` from `main`, its own PR". Add:
    - a PR title that follows `vcs.pr_title`, for example `fix(PROJ-X): …`;
    - a test that fails first, then the fix;
    - if the bug has a test, automate its scenario (`automate-tests`); if it has none and the behaviour could regress, add or update one first (the tests adapter's "Create a test" or "Update a test's scenarios");
