@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.6.0](https://github.com/Beakpoint-Insights/roost/compare/roost-v1.5.0...roost-v1.6.0) (2026-12-06)
+
+
+### Features
+
+* **#151:** size the job first, with a fast path for small jobs ([#168](https://github.com/Beakpoint-Insights/roost/issues/168)) ([cf34a81](https://github.com/Beakpoint-Insights/roost/commit/cf34a81c0c94eba1e1713de925ba4a08717e96d9))
+* **#152:** look for an existing tool before designing any tooling ([#173](https://github.com/Beakpoint-Insights/roost/issues/173)) ([7528d0f](https://github.com/Beakpoint-Insights/roost/commit/7528d0febd33a498e4ca92a2e3144393df1abab2))
+* **#153:** a time budget, and cut scope when it's exceeded ([#166](https://github.com/Beakpoint-Insights/roost/issues/166)) ([923f687](https://github.com/Beakpoint-Insights/roost/commit/923f68714b62f7a30f909fed4afb53ac09ac5681))
+* **#154:** event-driven progress updates and a cheap heartbeat ([#170](https://github.com/Beakpoint-Insights/roost/issues/170)) ([fdf1324](https://github.com/Beakpoint-Insights/roost/commit/fdf1324283c93b562917d9ada3e815271264c7bb))
+* **#155:** a fresh repo session for each slice ([#162](https://github.com/Beakpoint-Insights/roost/issues/162)) ([320eed1](https://github.com/Beakpoint-Insights/roost/commit/320eed1c8ce692f13e4362cdab7dd82ca4d54398))
+* **#156:** judge screenshots in a subagent ([#172](https://github.com/Beakpoint-Insights/roost/issues/172)) ([36eee6a](https://github.com/Beakpoint-Insights/roost/commit/36eee6a11f33aae1eee3a1d274101b87429460a4))
+* **#157:** one code review per slice, fixes proven by tests ([#167](https://github.com/Beakpoint-Insights/roost/issues/167)) ([82080f6](https://github.com/Beakpoint-Insights/roost/commit/82080f6fa0c50ca7889247f280f176777a59fd5c))
+* **#158:** decide, log and review decisions at the end ([#164](https://github.com/Beakpoint-Insights/roost/issues/164)) ([4e27516](https://github.com/Beakpoint-Insights/roost/commit/4e2751681590e0cdb512b4cb4e17ed0bebd5e590))
+* **#159:** the team's standing rules: ticket names with summaries, severities ([#165](https://github.com/Beakpoint-Insights/roost/issues/165)) ([fdde2fc](https://github.com/Beakpoint-Insights/roost/commit/fdde2fc4d5a1ca78b278a4ad4dcd95e6c0d78b91))
+
+
+### Bug Fixes
+
+* **#160:** review-epic findings ([#180](https://github.com/Beakpoint-Insights/roost/issues/180)) ([141ae09](https://github.com/Beakpoint-Insights/roost/commit/141ae099da5a08f96e6e0c00b749453c8536048e))
+* **#171:** status questions reach run-slice ([#174](https://github.com/Beakpoint-Insights/roost/issues/174)) ([b92107d](https://github.com/Beakpoint-Insights/roost/commit/b92107d71c61ff501ef99a18567e395cf1e2a47a))
+
 ## [1.5.0](https://github.com/Beakpoint-Insights/roost/compare/roost-v1.4.0...roost-v1.5.0) (2026-11-17)
 
 
