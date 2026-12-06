@@ -11,8 +11,10 @@ folder. The original is never changed. It uses the first of these that's
 installed: `sips` (macOS), ImageMagick (`magick`, or the older `convert`), or
 Python's Pillow. It doesn't make an image larger, except with `sips`.
 
-It prints the copy's path and exits 0. It exits 1 when none of the tools is
-installed (saying so) or the tool fails, and 2 for bad arguments.
+It prints the copy's path and exits 0. A tool that's installed but fails is
+passed over for the next. It exits 1 when none of the tools is installed
+(saying so) or every one installed failed (with each one's error), and 2 for
+bad arguments.
 """
 import os
 import shutil
@@ -68,13 +70,30 @@ def with_pillow(image, copy):
 
 
 def shrink(image, copy):
-    """Writes the copy with the first tool installed; returns the tool's name."""
+    """Writes the copy with the first tool that works; returns the tool's name.
+
+    A tool that's installed but fails (or writes no copy) is passed over for the
+    next one, then Pillow. Only when every one fails does it raise, with each
+    one's error.
+    """
+    errors = []
     for name, argv in commands(image, copy):
-        if shutil.which(name):
+        if not shutil.which(name):
+            continue
+        try:
             run(name, argv)
+            if not os.path.isfile(copy):
+                raise ShrinkError(f"{name} failed: it reported success but wrote no copy")
             return name
-    if with_pillow(image, copy):
-        return "Pillow"
+        except ShrinkError as e:
+            errors.append(str(e))
+    try:
+        if with_pillow(image, copy):
+            return "Pillow"
+    except ShrinkError as e:
+        errors.append(str(e))
+    if errors:
+        raise ShrinkError("every tool installed failed:\n  " + "\n  ".join(errors))
     raise ShrinkError(
         "none of sips, ImageMagick (magick or convert) or Pillow is installed, "
         "so the screenshot can't be shrunk. Install one (for example "

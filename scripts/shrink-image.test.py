@@ -219,6 +219,43 @@ class ShrinkImageTest(unittest.TestCase):
         self.assertIn("sips", err)
         self.assertIn("it broke", err)
 
+    def test_a_failing_tool_falls_through_to_the_next(self):
+        self.tool("sips", FAILING_TOOL)
+        self.tool("convert")
+        code, out, err = self.run_main(self.image)
+        self.assertEqual(code, 0, err)
+        copy = out.strip()
+        self.assertEqual(
+            [line.split()[0] for line in self.called()], ["sips", "convert"]
+        )
+        self.assertTrue(os.path.exists(copy))
+
+    def test_failing_tools_fall_through_to_pillow(self):
+        seen = self.fake_pillow()
+        self.tool("sips", FAILING_TOOL)
+        self.tool("magick", FAILING_TOOL)
+        code, out, err = self.run_main(self.image)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(seen["saved"], out.strip())
+
+    def test_every_error_when_all_fail(self):
+        self.fake_pillow(fail=True)
+        self.tool("sips", FAILING_TOOL)
+        self.tool("convert", FAILING_TOOL)
+        code, out, err = self.run_main(self.image)
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        for name in ("sips failed", "convert failed", "Pillow failed"):
+            self.assertIn(name, err)
+        self.assertIn("cannot identify image file", err)
+
+    def test_a_tool_that_writes_nothing_is_a_failure(self):
+        self.tool("sips", "#!/bin/sh\necho \"${0##*/} $*\" >> \"$CALLS\"\n")
+        self.tool("convert")
+        code, out, err = self.run_main(self.image)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(self.called()), 2)
+
     def test_pillow_fails(self):
         self.fake_pillow(fail=True)
         code, out, err = self.run_main(self.image)
