@@ -7,7 +7,9 @@ Usage:
   shrink_image.py IMAGE [COPY]
 
 COPY defaults to IMAGE's name with "-800" before the extension, in the same
-folder. The original is never changed. It uses the first of these that's
+folder. A COPY always gets IMAGE's extension, so the copy keeps the image's
+format (`small.jpg` for a PNG becomes `small.png`); the path printed is the one
+written. The original is never changed. It uses the first of these that's
 installed: `sips` (macOS), ImageMagick (`magick`, or the older `convert`), or
 Python's Pillow. It doesn't make an image larger, except with `sips`.
 
@@ -32,6 +34,15 @@ class ShrinkError(Exception):
 def default_copy(image):
     stem, ext = os.path.splitext(image)
     return f"{stem}-{LONG_SIDE}{ext or '.png'}"
+
+
+def with_image_extension(copy, image):
+    """The copy's path with the image's extension, so every tool writes the
+    image's own format: sips doesn't convert without `-s format`, and Pillow
+    can't write a PNG's transparency as JPEG."""
+    ext = os.path.splitext(image)[1]
+    stem, copy_ext = os.path.splitext(copy)
+    return copy if copy_ext == ext else stem + ext
 
 
 def same_file(a, b):
@@ -120,7 +131,7 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     image = argv[0]
-    copy = argv[1] if len(argv) == 2 else default_copy(image)
+    copy = with_image_extension(argv[1], image) if len(argv) == 2 else default_copy(image)
     if not os.path.isfile(image):
         print(f"No such image: {image}", file=sys.stderr)
         return 2

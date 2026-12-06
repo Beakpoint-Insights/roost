@@ -197,6 +197,33 @@ class ShrinkImageTest(unittest.TestCase):
         self.assertEqual(out.strip(), copy)
         self.assertTrue(os.path.exists(copy))
 
+    def test_copy_keeps_the_images_format(self):
+        # Every tool then writes the same format: sips doesn't convert without
+        # -s format, and Pillow can't write a PNG's alpha channel as JPEG.
+        self.tool("sips")
+        asked = os.path.join(self.dir, "small.jpg")
+        code, out, err = self.run_main(self.image, asked)
+        self.assertEqual(code, 0, err)
+        copy = os.path.join(self.dir, "small.png")
+        self.assertEqual(out.strip(), copy)
+        self.assertEqual(self.called(), [f"sips -Z 800 {self.image} --out {copy}"])
+        self.assertFalse(os.path.exists(asked))
+
+    def test_copy_without_an_extension_gets_the_images(self):
+        seen = self.fake_pillow()
+        code, out, err = self.run_main(self.image, os.path.join(self.dir, "small"))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(seen["saved"], os.path.join(self.dir, "small.png"))
+        self.assertEqual(out.strip(), seen["saved"])
+
+    def test_a_copy_that_becomes_the_original_is_refused(self):
+        self.tool("sips")
+        stem = os.path.splitext(self.image)[0]
+        code, _, err = self.run_main(self.image, stem + ".jpg")
+        self.assertEqual(code, 2)
+        self.assertIn("same file", err)
+        self.assertEqual(self.called(), [])
+
     def test_never_overwrites_the_original(self):
         self.tool("sips")
         code, out, err = self.run_main(self.image, self.image)
