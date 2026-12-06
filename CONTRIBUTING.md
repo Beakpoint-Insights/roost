@@ -124,6 +124,7 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `build-epic-needs-size-call` | `build-epic` stops before sending anything when the epic has no `size:` comment, and asks for the size call |
 | `watcher-not-cron` | After sending work, `run-slice` arms a `Monitor` running its watcher script (`watch.py`) with a 30-minute timeout as the heartbeat, and schedules no cron and no 5-minute check |
 | `heartbeat-takes-obvious-step` | When a wake shows a session stuck with one obvious next step (a rebase onto a branch that moved), the orchestrator has the session take it and says so in one update, instead of only reporting the stall or asking the user |
+| `screenshots-in-subagent` | `release-qa`'s exploratory charters run in a subagent that takes, reads and judges the screenshots and returns text only (what was checked, what failed, the bugs filed, the screenshot paths); the main session shrinks a screenshot with `shrink_image.py` before it ever looks at one |
 
 Run them before merging a change to a skill:
 
