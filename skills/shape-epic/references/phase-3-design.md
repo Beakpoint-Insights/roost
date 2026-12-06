@@ -14,6 +14,14 @@ Read the epic description and decide which artifacts it needs, then propose them
 
 An epic with no UI change has no prototype, and later phases leave out everything that's about one. For such an epic the artifact isn't a question with options: say it will be an architecture or design-doc PR, and why, without listing a prototype as a choice. Questions about the doc itself (where it goes, the decisions it records) still come with options and your recommendation.
 
+## Existing tools considered
+
+Every design has a section headed **Existing tools considered**, before the design itself: in the architecture or design doc, and for a prototype, in the message that presents it. Look before designing any tooling. For each piece of tooling the epic needs (a CI check, a linter, a scanner, a generator, a script), list the established tools that already do it, say which one is used and why, and plan to configure it. Write your own only when none fits, and say why each one doesn't. A design that needs no tooling says so in one line.
+
+Save it as a comment on the epic whose first line is `tools:`: the section itself for a prototype, and for a design doc, a link to the doc's section. Post it once and edit it in place when the design changes. Phase 7 fills the tech lead prompt from it.
+
+A CI check for broken links in the docs, for example, is lychee or markdown-link-check set up with the paths to skip, not a script that fetches each link. A script that wraps a tool and re-checks its output counts as writing your own: configure the tool instead, unless the section says what the tool can't do.
+
 ## UI prototype
 
 1. Read the epic description carefully. Identify every surface (page, panel, widget, state) that needs to change.
@@ -71,4 +79,4 @@ Does this look right? Anything to add or cut?
 
 ## Output
 
-The design artifacts the epic needs: a standalone HTML prototype the user can open and share, an architecture or design-doc PR, or both.
+The design artifacts the epic needs: a standalone HTML prototype the user can open and share, an architecture or design-doc PR, or both. Each has its "Existing tools considered" section.
