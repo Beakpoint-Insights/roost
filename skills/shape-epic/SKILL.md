@@ -33,7 +33,7 @@ Size the job first, then turn a product idea into a fully-defined, buildable epi
 
 ## The size call: always first
 
-Before phase 1, or whichever phase you enter, size the job. The size call is your first output, before any phase's questions, and it decides how much of this skill the job gets. If the epic already has a `size:` comment, use it: say so in one line and go on, unless the user asks to size it again.
+Before phase 1, or whichever phase you enter, size the job. The size call is your first output, at the top of your reply: before any phase's questions, and before notes on what's missing or what you couldn't read (a repo the config doesn't list, code that isn't here, a tracker you can't reach). Those go below it, and the size call says what it couldn't check. It decides how much of this skill the job gets. If the epic already has a `size:` comment, use it: say so in one line and go on, unless the user asks to size it again.
 
 Five lines, one each:
 
