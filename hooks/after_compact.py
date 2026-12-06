@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """roost's post-compaction reminder: a SessionStart hook (matcher `compact`).
 
-In a session running a roost orchestrator skill (see skill_guard.py), it adds a
+In a session running a roost orchestrator skill (see roost_session.py), it adds a
 reminder to reload the skills after a compaction, since the conversation now
 holds only a summary of them. Everywhere else it prints nothing.
 
@@ -15,7 +15,7 @@ import sys
 # -I leaves the script's own folder off sys.path; add it back for skill_guard.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from skill_guard import running_orchestrator  # noqa: E402
+from roost_session import running_orchestrator  # noqa: E402
 
 REMINDER = (
     "roost: this conversation was just compacted, so the roost skills you were following "

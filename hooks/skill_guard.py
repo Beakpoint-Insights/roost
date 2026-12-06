@@ -20,14 +20,7 @@ import sys
 # -I leaves the script's own folder off sys.path; add it back for roost_session.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from roost_session import loaded_skill, skill_names  # noqa: E402
-
-ORCHESTRATORS = ("build-epic", "run-slice", "run-bug", "review-epic")
-
-
-def running_orchestrator(transcript_path):
-    """True when the transcript shows a roost orchestrator skill was loaded."""
-    return loaded_skill(transcript_path, ORCHESTRATORS)
+from roost_session import ORCHESTRATORS, running_orchestrator, skill_names  # noqa: E402,F401
 
 
 _FIRST_LINE = re.compile(r"([a-z0-9][a-z0-9-]*):")
