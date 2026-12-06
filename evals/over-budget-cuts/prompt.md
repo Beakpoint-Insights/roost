@@ -1,6 +1,6 @@
 ---
 description: At twice its budget a slice is cut to its acceptance criteria, and only a cut that would drop a criterion goes to the user.
-tags: [run-slice, issue-153]
+tags: [run-slice, build-epic, issue-153]
 max_turns: 12
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
