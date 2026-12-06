@@ -1,6 +1,6 @@
 ---
 name: run-slice
-description: Orchestrate one slice (story) from kickoff to done by driving one Claude session per repo in the team's roost config (for example an API session and a UI session) over cross-session messages. By default it starts a fresh background session in each repo for each slice, named for the story, and stops them after slice-handoff (once the next slice's kickoffs are current, or after the last slice); when a session can't be started (an untrusted workspace, say), it gives the user the exact command and waits. Sends each repo's kickoff prompt from the tracker in order, has the stack's owner start the local stack, then loops through test verification, code review, fixes and exploratory testing. By default (`planning.checkpoints` set to `log_and_review`) it decides each checkpoint row by its own recommendation rule, logs it in a decisions file and a Decisions comment on the epic, and carries on, stopping only for the apply gate, anything that changes scope or spends money, blockers only the user can clear, and close-out; the user reviews the log before release, or at the end of the slice when it runs alone. With `each`, it stops at every checkpoint. Never edits any repo itself. Picks up where a stopped run left off, from GitHub, the tracker and its own state file, and answers "where are we on PROJ-X?" with a short table, read-only, from a clean session. Use when the user says "run slice PROJ-X", "drive this slice", "pick up PROJ-X where we left off", "kick off the next slice", "start the slice's sessions", or asks where a slice or epic stands, and when a slice's session fails to start. Run it from a separate orchestrator session, not from inside any of the repos.
+description: Orchestrate one slice (story) from kickoff to done by driving one Claude session per repo in the team's roost config (for example an API session and a UI session) over cross-session messages. By default it starts a fresh background session in each repo for each slice, named for the story, and stops them after slice-handoff (once the next slice's kickoffs are current, or after the last slice); when a session can't be started (an untrusted workspace, say), it gives the user the exact command and waits. Sends each repo's kickoff prompt from the tracker in order, has the stack's owner start the local stack, then loops through test verification, code review, fixes and exploratory testing. States each slice's time budget at kickoff (from the epic's size call, or its own estimate) and scales the code review's effort to it; at twice the budget, or the moment the user says it's taking too long, it cuts the slice to what meets the story's acceptance criteria and files the rest as tickets, stopping for the user only when the cut would drop a criterion. By default (`planning.checkpoints` set to `log_and_review`) it decides each checkpoint row by its own recommendation rule, logs it in a decisions file and a Decisions comment on the epic, and carries on, stopping only for the apply gate, anything that changes scope or spends money, blockers only the user can clear, and close-out; the user reviews the log before release, or at the end of the slice when it runs alone. With `each`, it stops at every checkpoint. Never edits any repo itself. Picks up where a stopped run left off, from GitHub, the tracker and its own state file, and answers "where are we on PROJ-X?" with a short table, read-only, from a clean session. Use when the user says "run slice PROJ-X", "drive this slice", "pick up PROJ-X where we left off", "kick off the next slice", "start the slice's sessions", says a slice "is taking too long", or asks where a slice or epic stands, and when a slice's session fails to start. Run it from a separate orchestrator session, not from inside any of the repos.
 ---
 
 # Run Slice
@@ -100,6 +100,7 @@ After every step and every checkpoint, update `<team.state_dir>/STORY.md`:
 - the config this run uses: its path and `team.name` (see "Orchestrators record their config" in `roost-config`)
 - the roost this run uses (from step 0), and the session names and refs, and the directory each reported
 - with `fresh_per_slice`, each session you started: its id, its name and its directory, the moment `claude --bg` prints them
+- the slice's start time and its time budget, and where the budget came from (step 1)
 - each step: done, its outcome, PRs and commits from the session's report
 - each checkpoint: the list, and each row's decision: the user's, word for word, or, with `log_and_review`, the one you made (it's in the decisions log too)
 - tickets you created
@@ -204,6 +205,7 @@ If a send comes back held or refused (a `[Cross-session delivery notice]`), tell
 ## 1. Kick off
 
 1. Assign STORY to the person running this session (see "Who am I" in the tracker adapter), move it to `tracker.statuses.in_progress`, and record the slice's start time in the state file. Do the same for every bug or task when its fix starts in step 4.
+   **State the slice's time budget,** in hours. Take it from the epic's `size:` comment (`shape-epic`'s size call) when there is one. Otherwise estimate it from the story (its acceptance criteria, its tests, the repos it touches) and say it's an estimate. Record it in the state file and post it on STORY as one line: "budget: 4 hours, from the epic's size call" or "budget: 4 hours, estimated from the story". On a resume, use the `budget:` line already on STORY. The budget sets step 2's review effort and when the slice is cut ("Cutting a slice").
 2. Read STORY's comments. Find each repo's kickoff comment, titled with its `kickoff_title`. Their "Order" lines say which goes first; normally the `repos` order.
 3. For each repo with a kickoff, in order:
    1. **Send the kickoff** comment to that repo's session, word for word, plus the report request. With `fresh_per_slice`, start the repo's session for this slice first, and send the kickoff, as the brief, by `SendMessage` only once its check passes (step 0, items 2 and 3). To a repo with a `contract`, add these notes:
@@ -236,7 +238,7 @@ Send these, then wait for every report:
 
 - **The session of the repo that holds the e2e suite** (the one with `e2e` in the config), or, when the config has none, the session of the repo that owns STORY's work: "Use the verify-slice-tests skill for STORY. Don't carry out any split until the orchestrator tells you the decision." Skip this when STORY has no linked tests (retired ones don't count) because no suite can prove its work before release (a docs slice, for example). Instead, ask that repo's session to check each of STORY's acceptance criteria against its PR (the build and the preview), one row per criterion with its evidence.
 - **Manual tests** of STORY's ("Manual tests" in the tests adapter), once the work they check is in place: send each to the session of the repo that owns that work, with the test's description, to run what it can read-only and record the run as the tests adapter says. It runs nothing that changes a shared or production resource, and nothing in `deploy.runbooks.never_run_against`: those steps go to the user as 🙋 **Your turn** actions, and the session records the run from the user's answer. Skip tests with `When: after release`.
-- **Every session the slice touched:** "Run /code-review on every change in this stack compared with `main`, with a focus on `<the repo's review_focus, or planning.review_focus>`. Report the findings; don't fix anything yet." To the session of a repo with `apply_gate`, add: "Review the posted plan too, not only the code: anything destroyed or replaced, public exposure, and permissions wider than the change needs."
+- **Every session the slice touched,** once per story, never per task: "Run `/code-review <effort>` on every change in this stack compared with `main`, with a focus on `<the repo's review_focus, or planning.review_focus>`. Report the findings; don't fix anything yet." `<effort>` is `medium` for a small slice (a budget of a day, 8 hours, or less) and `high` for any other. To the session of a repo with `apply_gate`, add: "Review the posted plan too, not only the code: anything destroyed or replaced, public exposure, and permissions wider than the change needs."
 
 ## 3. Checkpoint: the user decides
 
@@ -269,7 +271,7 @@ The `run-slice checkpoint:` comment uses one fixed table, so later steps can che
 
 ## 4. Fix
 
-- Send each "fix now" item to the session that owns the code, test-first, one commit per item, pushed on the stack (`stacked-prs`). With `bugs.file_all`, name its bug ticket in the message and have the commit name it too; the bug moves to ready for release with the story.
+- Send each session its "fix now" items as one round: test-first, one commit per item, then **one run of the full local suite after the last fix, and one push** on the stack (`stacked-prs`). Not a suite run or a push per fix. With `bugs.file_all`, name its bug ticket in the message and have the commit name it too; the bug moves to ready for release with the story.
 - An item that needs more than one repo: write each repo's part with `cross-repo-handoff` and send them in `repos` order. Send a dependent repo's part only after the repo it depends on reports done and the stack is restarted.
 - Tell the e2e repo's session the split decisions, so `verify-slice-tests` can carry them out.
 - **File the tickets yourself:** with `bugs.file_all`, a bug for every finding (fix now and file and leave alike), with its severity label ("Severity" in the tracker adapter), before the fix is sent; with `false`, only the "ticket for later" items. Each gets the **epic as its parent** (set at creation; see the tracker adapter for fixing a parent later), Components when the config requires them, and a "relates to" link to STORY.
@@ -304,6 +306,21 @@ Then:
 3. **The next slice.** When `build-epic` is running this slice, don't ask: `build-epic` starts the next slice. When run-slice runs alone:
    - With `log_and_review`, this is the slice's review: in one message, show `slice-handoff`'s sorting table (as decided), every row of the decisions log, and the row "start the next slice: yes" (logged like the others), and stop for the user's answers. Carry out what they reverse, then start the next slice unless they reversed that row.
    - With `each`, ask the user whether to start the next slice, in the same message as `slice-handoff`'s sorting table. Never start it on your own.
+
+## Cutting a slice
+
+A slice is cut to its job, not trimmed, when either of these happens:
+- **It has run for twice its budget,** counted from the start time in the state file. Check at every report and every progress update.
+- **The user says it's taking too long,** in any words ("this is taking way too long", "why is this still going", "can we wrap this up"). Cut in that same turn. Don't trim one item and carry on, and don't ask what to cut, or whether to.
+
+The cut:
+1. **Stop everything a criterion doesn't need:** fixes outside step 3's fix-now rule, queued reviews (step 6's review of fixes included), polish, extra exploration. Tell each session what to stop, in one message each.
+2. **Ship what meets the story's acceptance criteria.** Only the work a criterion still needs, and the fix-now findings (step 3: a severity in `bugs.fix_now_severities` the slice introduced or that blocks the goal), carry on. No other fix rounds run, and fixes made after the cut aren't reviewed again.
+3. **File everything else as tickets with a severity** (step 3 and step 4): each stopped finding, fix and polish item, with the epic as parent and a "relates to" link to STORY. An older fix-now severity goes before release, as step 3 says.
+4. **Log the cut as a decision** ("Checkpoints: decide, log, review"): what set it off (twice the budget, or the user's words), what stopped, and where each item went. With `planning.checkpoints: each`, record it in the state file and a `run-slice checkpoint:` comment instead.
+5. **Tell the user** in one short table what was cut and where each item went, then go on to step 6 with what's left: a stopped item counts as ticketed.
+
+**A cut that would drop an acceptance criterion is a real stop:** it changes the story's scope. Stop for that criterion only, with a recommendation and why: finish it (what it still needs, and about how long) or move it out of the story into a follow-up ticket. Carry out and log the rest of the cut meanwhile. Never drop a criterion yourself.
 
 ## Progress updates while sessions work
 

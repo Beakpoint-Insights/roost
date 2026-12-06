@@ -58,6 +58,8 @@ For each story, in order, from the first that isn't done:
 1. Run `run-slice` for it. Its checkpoints (the combined review list in step 3, the exploratory bugs in step 5) follow `planning.checkpoints` ("Checkpoints: decide, log, review" in `run-slice`):
    - **`log_and_review` (the default):** decide each row by `run-slice`'s rule (with `bugs.file_all`, the default, every finding is filed as a bug with its severity, and severities in `bugs.fix_now_severities` are fixed now, without asking: "Severity" in `roost-config`), carry it out and log it in `<team.state_dir>/<EPIC>-decisions.md` and the epic's **Decisions** comment. Don't stop, except for a real stop (a scope change, spending, the apply checkpoint, a blocker only the user can clear), and then only for that row.
    - **`each`:** they're the user's. Collect each checkpoint's decisions in one message; don't split them into several questions.
+
+   Each slice has its time budget, stated at its kickoff. At twice the budget, or when the user says it's taking too long, cut it as `run-slice` says ("Cutting a slice"): ship what meets its acceptance criteria, file the rest, log the cut, and stop only for a criterion the cut would drop.
 2. When the slice is done, `run-slice` runs `slice-handoff` for it. With `log_and_review`, its sorting table is decided and logged the same way. With `each`, show the sorting table; it's the only stop between slices.
 3. Once the sorting is decided, let `slice-handoff` finish its remaining steps (the Carry-over comment, the epic's tests, the next story's kickoffs, the stacks). Then start the next story straight away, from those updated kickoffs, and log "start the next slice" as a decision. Don't ask whether to.
 
