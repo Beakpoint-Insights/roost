@@ -51,7 +51,7 @@ Read only what you need to size it (the epic, the repo that owns the code); don'
 - **A job too vague to size** (a bare idea, before phase 1): give your best size call, marked "first estimate", and size it again at the end of phase 1, when the problem is clear. Update the `size:` comment in place if it's posted.
 - **Scope beyond the job** stays out. Anything the size call didn't name (a CI check, a refactor, edge-case hardening, tooling) is proposed as a follow-up ticket, with a recommendation, not added as a story or a task in one. The rule above, "Scope changes only when the user decides", covers it.
 
-`build-epic` won't build an epic without a `size:` comment, and `run-slice` takes each slice's time budget from it.
+`build-epic` won't start a new build without a `size:` comment, and `run-slice` takes each slice's time budget from it.
 
 ## The fast path
 
