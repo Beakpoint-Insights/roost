@@ -112,13 +112,13 @@ Two rules every skill follows, on by default. A team turns one off in its config
 
 ### Naming tickets
 
-With `tickets.name_with_summary` (default `true`), every ticket a skill writes for a person is its key and its summary: "#155 (run-slice: a fresh repo session for each slice)", "PROJ-2788 (API key on Get started)", never "#155" or "PROJ-2788" alone. That covers status tables, `Next:` lines, checkpoint and decision rows, kickoffs, reports, progress updates, the Carry-over and Left open tables, and close-out comments: anywhere a person reads it. In a table, a row with the key in one column and its summary in another (Summary, Slice, Item or Question) is enough. Pull requests, commits and branches don't need summaries. When you don't have a ticket's summary, read it from the tracker before writing the key. Examples in roost's skills that show a bare key show where the key goes; write its summary with it.
+With `tickets.name_with_summary` (default `true`), every ticket a skill writes for a person is its key and its summary: "#155 (run-slice: a fresh repo session for each slice)", "PROJ-2788 (API key on Get started)", never "#155" or "PROJ-2788" alone. That covers status tables, `Next:` lines, checkpoint and decision rows, kickoffs, reports, progress updates, the Carry-over and Left open tables, and close-out comments: anywhere a person reads it. In a table, a row with the key in one column and its summary in another (Summary, Slice, Item or Question) is enough. Pull requests, commits and branches don't need summaries. When you don't have a ticket's summary, read it from the tracker before writing the key; when you can't read it, write "PROJ-2788 (summary unknown)", never the bare key. A file path or branch named for a ticket (`PROJ-2788-frontend`, a state file) is fine as it is, but don't show a state file's path to a person in place of saying "the state file". Examples in roost's skills that show a bare key show where the key goes; write its summary with it.
 
 With `false`, bare keys are allowed.
 
 ### Severity
 
-Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets a severity on this scale. The labels and definitions are the ones teams use in their trackers:
+Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets one severity on this scale: a single number with its one-line reason, not a range or "at least". Pick the most likely; it can change when the fixing session learns more. The labels and definitions are the ones teams use in their trackers:
 
 | Severity | Label | Means |
 |---|---|---|
@@ -128,7 +128,7 @@ Every problem a skill finds (a review finding, an exploratory or QA bug, a conce
 | 3 | `severity:3-low` | Small annoyance, UI/UX glitch, or minor error with little impact on core usage. |
 | 4 | `severity:4-trivial` | Typos, misaligned text, or visual styling issues that do not affect functionality. |
 
-A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is **at least severity 1** when it's real.
+A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is **severity 0 or 1** when it's real: never lower.
 
 With `bugs.file_all` (default `true`), every finding is filed as a bug with its severity label ("Severity" in the tracker adapter), under the epic, with a "relates to" link to the story (a standalone bug's fix links its own ticket instead). Then, without asking the user:
 - a severity in `bugs.fix_now_severities` (default `[0, 1, 2]`) is **fixed now**, test-first, by the session that owns the code;

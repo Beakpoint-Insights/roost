@@ -41,8 +41,8 @@ The steps are always these, in this order: the kickoffs, then the same five. Nam
 **Always show the table, even when you can't read everything.** If a step's state can't be told (a source couldn't be read, or nothing records it), mark that row ❔ Unknown rather than guess.
 
 Under the table, **at most two lines**, no bullet lists:
-- one line naming everything that couldn't be read, together: "Couldn't read the tracker, GitHub or the state file from this session."
-- one line starting **Next:** with the single next action, in one sentence. A ticket in it is named with its summary: "**Next:** finish the frontend kickoff for PROJ-2788 (API key on Get started) in the UI session."
+- one line naming everything that couldn't be read, together, by kind, with no paths or addresses: "Couldn't read the tracker, GitHub or the state file from this session."
+- one line starting **Next:** with the single next action, in one sentence. A ticket in it is named with its summary: "**Next:** finish the frontend kickoff for PROJ-2788 (API key on Get started) in the UI session." When you couldn't read a ticket's summary, write "PROJ-2788 (summary unknown)", never the bare key.
 
 **The table is the first thing in the reply.** Nothing above it: no greeting, no summary, no apology.
 
@@ -248,7 +248,7 @@ Give the user one combined list, bottom line first ("2 tests need a decision, 5 
 | 2 | API review | … | 1 | Fix now |
 | 3 | UI review | … | 3 | File and leave |
 
-**With `bugs.file_all` (the default), the severity decides.** Give every finding (review findings, exploratory bugs, anything else a session reported that's a problem) a severity on the scale in `roost-config` ("Severity"), with one line on why. A real security finding, judged the `triage-ticket` way (is it real, who could exploit it, how bad), is at least severity 1. Then:
+**With `bugs.file_all` (the default), the severity decides.** Give every finding (review findings, exploratory bugs, anything else a session reported that's a problem) a severity on the scale in `roost-config` ("Severity"), with one line on why. A real security finding, judged the `triage-ticket` way (is it real, who could exploit it, how bad), is severity 0 or 1. Give one number per finding, not a range or "at least". Then:
 - **File every finding** as a bug with its severity, the epic as its parent and a "relates to" link to STORY (step 4 says how), before it's fixed or left. Search first, so a finding already filed isn't filed twice.
 - **A severity in `bugs.fix_now_severities`** (default 0, 1 and 2): **fix now**, test-first, without asking the user, whether or not this slice introduced it.
 - **Any other severity:** **file and leave**. Its ticket is where it goes; it isn't fixed in this slice.

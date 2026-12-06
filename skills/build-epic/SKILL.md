@@ -23,7 +23,7 @@ Being asked to build the epic is the go-ahead. Don't ask for another one, at the
 
 ## Status: "where are we on the epic?"
 
-Load `run-slice` and use its Status for an epic: one row per story in story order, then the step table for the story in progress. Add one line under it: the counts from the epic's **Carry-over** comment ("before release: 2, later: 5"). Every ticket in the reply is named with its summary ("Naming tickets" in `roost-config`), the headings and the closing lines included. Read-only; send nothing.
+Invoke the `run-slice` skill (the Skill tool, not a read of its file, so you have all of it) and use its Status for an epic: one row per story in story order, then the step table for the story in progress. Add one line under it: the counts from the epic's **Carry-over** comment ("before release: 2, later: 5"). Every ticket in the reply is named with its summary ("Naming tickets" in `roost-config`), the headings and the closing lines included. Read-only; send nothing.
 
 ## 1. Find where the epic is
 
