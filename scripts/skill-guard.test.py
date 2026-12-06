@@ -6,6 +6,7 @@ test points the input's transcript_path at one of the small transcripts there.
 
 Run: python3 scripts/skill-guard.test.py
 """
+import importlib.util
 import json
 import os
 import subprocess
@@ -192,6 +193,58 @@ class GuardTest(unittest.TestCase):
 
     def test_slash_command_quoted_in_tool_output_or_by_claude_does_not_gate(self):
         self.assertPasses("agent-ad-hoc-review", "transcript-tag-in-tool-output.jsonl")
+
+
+class StartsSessionTest(unittest.TestCase):
+    """starts_session reads a flag only from the same `claude` command."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "hooks"))
+        spec = importlib.util.spec_from_file_location("skill_guard", GUARD)
+        cls.guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.guard)
+
+    def test_a_later_commands_flag_is_not_claudes(self):
+        for command in (
+            "claude agents list --json > /tmp/a.json && mkdir -p /tmp/x",
+            "claude agents || mkdir -p /tmp/x",
+            "claude agents; mkdir -p /tmp/x",
+            "claude agents | grep -p x",
+            "claude agents\nmkdir -p /tmp/x",
+            "claude logs abc & mkdir -p /tmp/x",
+        ):
+            with self.subTest(command=command):
+                self.assertFalse(self.guard.starts_session(command))
+
+    def test_commands_that_never_start_a_session(self):
+        for command in (
+            "claude agents -p",
+            "claude stop 5b0f6a3e --print",
+            "claude attach 5b0f6a3e",
+            "claude logs 5b0f6a3e --bg",
+            "nohup claude stop abc",
+        ):
+            with self.subTest(command=command):
+                self.assertFalse(self.guard.starts_session(command))
+
+    def test_a_flag_in_a_quoted_brief_is_not_claudes(self):
+        self.assertFalse(self.guard.starts_session('claude "$(cat <<\'EOF\'\nrun mkdir -p, then claude --bg\nEOF\n)"'))
+
+    def test_sessions_are_still_caught(self):
+        for command in (
+            "claude -p 'Review it'",
+            "claude --bg --name x \"$(cat <<'EOF'\nReview it.\nEOF\n)\"",
+            "claude \"$(cat <<'EOF'\nReview it.\nEOF\n)\" --print",
+            "claude 'Review it' 2>&1 --print",
+            "cd /x && claude --bg 'Review it'",
+            "mkdir -p /tmp/x && claude -p 'Review it'",
+            "id=$(claude --bg 'Review it')",
+            "out=`claude -p 'Review it'`",
+            "claude \\\n  --bg 'Review it'",
+        ):
+            with self.subTest(command=command):
+                self.assertTrue(self.guard.starts_session(command))
 
 
 class AfterCompactTest(unittest.TestCase):
