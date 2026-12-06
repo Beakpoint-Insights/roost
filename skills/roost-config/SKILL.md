@@ -1,6 +1,6 @@
 ---
 name: roost-config
-description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool, and the team's standing rules the other skills follow (how tickets are named, and bug severities). Every other roost skill uses this first, before it reads or changes anything. Use it directly when the user asks "what does roost know about our setup?" or "which config is roost using?".
+description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool, and the team's standing rules the other skills follow (how tickets are named, and bug severities). Every other roost skill uses this first, before it reads or changes anything. Use it directly only when the user asks "what does roost know about our setup?" or "which config is roost using?"; a question about where a story or epic stands is run-slice's.
 user-invocable: false
 ---
 
