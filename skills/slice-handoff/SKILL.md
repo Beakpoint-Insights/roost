@@ -50,12 +50,12 @@ Put each open item in exactly one place, judging it the `triage-ticket` way (is 
 | **Before release** | It must be fixed before the epic ships (security, data loss, a 5xx from a public endpoint, a broken main flow) and NEXT doesn't touch it. |
 | **Later** | Everything else. It keeps the epic as its parent but doesn't hold up the release. |
 
-Show the user one table, with a recommendation and a one-line reason for each item:
+Show the user one table, with a recommendation and a one-line reason for each item. Name each ticket with its summary, in the Item column and anywhere else in the row ("Naming tickets" in `roost-config`), and, with `bugs.file_all`, give a bug its severity; a bug whose severity is in `bugs.fix_now_severities` and is still open goes **Before release** at the latest:
 
 | # | Item | From | Recommendation | Why |
 |---|---|---|---|---|
-| 1 | PROJ-2819 Get started names the wrong key | 2789 exploratory | Next slice | 2790 changes the key list Get started reads |
-| 2 | PROJ-2830 Billing page spacing | From this slice? (found by the wide search) | Later, if from this slice; otherwise leave it alone | Created during the slice under the epic, but not linked to it |
+| 1 | PROJ-2819 (Get started names the wrong key), severity 3 | PROJ-2789 (API keys page) exploratory | Next slice | PROJ-2790 (Key rotation) changes the key list Get started reads |
+| 2 | PROJ-2830 (Billing page spacing), severity 4 | From this slice? (found by the wide search) | Later, if from this slice; otherwise leave it alone | Created during the slice under the epic, but not linked to it |
 
 Then, by `planning.checkpoints`:
 
@@ -66,7 +66,7 @@ A candidate the user confirms as this slice's gets its "relates to" link to DONE
 
 ## 3. Keep the epic's Carry-over comment
 
-EPIC has one **Carry-over** comment (create it the first time), next to its Release order comment. It lists every carried item still open: item, slice it came from, place, and status. Update that comment in place by its ID (see "Edit a comment in place" in the tracker adapter), and read it back afterwards. Rewrite it as one current table each time; don't append history. A finished item leaves the table.
+EPIC has one **Carry-over** comment (create it the first time), next to its Release order comment. It lists every carried item still open: item (its key and summary), slice it came from (its key and summary), place, and status. Update that comment in place by its ID (see "Edit a comment in place" in the tracker adapter), and read it back afterwards. Rewrite it as one current table each time; don't append history. A finished item leaves the table.
 
 Link each "next slice" item to NEXT as "relates to".
 
@@ -89,7 +89,7 @@ The kickoffs were written before DONE ran. Read each one, keep a copy, and rewri
 
 - **Branches:** the real names and bases on the stack now (rebases change what a branch stacks on).
 - **Plan and contracts:** any section, contract or default that changed during DONE.
-- **Carried-over work:** each "next slice" item from step 2, under "Also in this slice", with its key, what done looks like, and its test.
+- **Carried-over work:** each "next slice" item from step 2, under "Also in this slice", with its key and summary, what done looks like, and its test.
 - **Standing rules**, if missing: a PR title that follows `vcs.pr_title`; each dependent repo's `contract`; e2e tags from the stack's real flag state (`stack.flag_state`); migrations applied to the local database the roost config names ("the `stack.database.local` in your roost config", never a database's name or address, since another machine may build the next slice); `stack.how`; screenshots on the story's ticket. Leave the stack rules out of a kickoff for a repo with `local_stack: false`. A kickoff for a repo with `apply_gate` says to post `apply_gate.plan` in the PR and never to apply without the user's approval ("The apply gate" in `roost-config`).
 
 Rewrite each comment as one whole, current text. Don't add "Update:" notes to the end.
@@ -107,7 +107,7 @@ Rewrite each comment as one whole, current text. Don't add "Update:" notes to th
 
 ## Report
 
-Anything the user must do goes first, in a 🙋 **Your turn** block, one line per action; leave it out when there's nothing. Then one line: "PROJ-2789 handed off: 3 items into PROJ-2790, 1 before release, 4 later; all 9 epic tests pass." Then:
+Anything the user must do goes first, in a 🙋 **Your turn** block, one line per action; leave it out when there's nothing. Then one line: "PROJ-2789 (API keys page) handed off: 3 items into PROJ-2790 (Key rotation), 1 before release, 4 later; all 9 epic tests pass." Every ticket in the report is named with its summary. Then:
 
 | Area | Result |
 |---|---|

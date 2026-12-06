@@ -61,9 +61,9 @@ Write charters from the epic's flows, highest release risk first: the new-user p
 Before filing, search for duplicates: the epic's existing bugs and a text search on the symptom. If one exists, comment with the new evidence instead. If a closed bug is back, file a new one linked as "relates to" and call it a regression.
 
 Each bug:
-- **In the tracker's project,** **type** Bug, **parent** the epic, the run's **label**, plus `qa.security_label` if it touches who's signed in, sessions, account takeover, or data leaking between users or tenants. **Components** set, when `tracker.components_required`.
+- **In the tracker's project,** **type** Bug, **parent** the epic, the run's **label**, plus `qa.security_label` if it touches who's signed in, sessions, account takeover, or data leaking between users or tenants, and its **severity** label ("Severity" in the tracker adapter). **Components** set, when `tracker.components_required`.
 - **Summary:** what the user experiences, in plain words, not the internal cause.
-- **Description:** what happened and what should have (cite the epic's flow table or story); numbered steps from a signed-out browser with exact URLs; environment (flags, branches, SHAs); evidence (screenshot, console errors, the failing request's method, path and status, with tokens and cookies removed); found by (scenario name, or "exploratory: charter N"); severity (blocks release / fix before release / can wait) with one sentence why.
+- **Description:** what happened and what should have (cite the epic's flow table or story); numbered steps from a signed-out browser with exact URLs; environment (flags, branches, SHAs); evidence (screenshot, console errors, the failing request's method, path and status, with tokens and cookies removed); found by (scenario name, or "exploratory: charter N"); severity, 0 to 4 on roost's scale ("Severity" in `roost-config`; a real security bug is at least 1), with one sentence why.
 
 Only file what you've reproduced by hand at least once.
 
@@ -78,7 +78,7 @@ Problems with the test setup itself (for example "the e2e suite doesn't start") 
 
 ## 5. Report
 
-Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where. Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then start with the call: "Not ready: 2 release blockers (PROJ-X, PROJ-Y)." or "Ready, with 3 fix-soon bugs." Then:
+Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where. Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then start with the call: "Not ready: 2 release blockers, PROJ-2840 (Sign-up loses the plan on a refresh) and PROJ-2841 (Keys page shows another account's keys)." or "Ready, with 3 bugs at severity 3 or 4." With `bugs.file_all` (the default), every bug you filed whose severity is in `bugs.fix_now_severities` (default 0 to 2) blocks release, and the orchestrator sends it to be fixed without asking (`build-epic` step 4, item 9); the rest are filed and left. Name every ticket with its summary ("Naming tickets" in `roost-config`). Then:
 
 1. Environment: flags, branches and SHAs.
 2. e2e: passed, failed and skipped counts, with each failure in its bucket.

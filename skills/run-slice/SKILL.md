@@ -7,7 +7,7 @@ description: Orchestrate one slice (story) from kickoff to done by driving one C
 
 You coordinate. Other Claude sessions do the work, one per repo in the config's `repos` (for example the **API session** and the **UI session**). You never edit, build or run tests in any repo yourself. Everything happens through `SendMessage`, with one exception: with `planning.sessions: fresh_per_slice` (the default), you start each slice's sessions with `claude --bg` and stop them with `claude stop` (step 0).
 
-**First, load the team config with `roost-config`.** This skill uses `repos`, `stack`, `tracker`, `tests`, `vcs`, `planning.review_focus`, `planning.sessions`, `planning.checkpoints` and `team.state_dir`. "Each repo, in order" means the `repos` list by `order`.
+**First, load the team config with `roost-config`.** This skill uses `repos`, `stack`, `tracker`, `tests`, `vcs`, `planning.review_focus`, `planning.sessions`, `planning.checkpoints`, `tickets.name_with_summary`, `bugs.file_all`, `bugs.fix_now_severities` and `team.state_dir`. Everything you write for the user or post to the tracker follows the team's standing rules in `roost-config`: each ticket named with its summary, and each finding filed with a severity. "Each repo, in order" means the `repos` list by `order`.
 
 ## Inputs
 
@@ -34,21 +34,21 @@ Read-only. Send no messages, start nothing, change nothing. It must work from a 
 | Exploratory testing | ⏳ Remaining | |
 | Slice done | ⏳ Remaining | |
 
-**Next:** finish the frontend kickoff (UI session), then check.
+**Next:** finish the frontend kickoff for PROJ-2788 (API key on Get started) in the UI session, then check.
 
-The steps are always these, in this order: the kickoffs, then the same five. Name each kickoff row by its repo's `kickoff_title` without the repo name in brackets. "Evidence" is one short fact a person can check: a PR number, a branch, a count, a ticket key.
+The steps are always these, in this order: the kickoffs, then the same five. Name each kickoff row by its repo's `kickoff_title` without the repo name in brackets. "Evidence" is one short fact a person can check: a PR number, a branch, a count, a ticket key with its summary ("PROJ-2811 (Old lint warnings in billing)").
 
 **Always show the table, even when you can't read everything.** If a step's state can't be told (a source couldn't be read, or nothing records it), mark that row ❔ Unknown rather than guess.
 
 Under the table, **at most two lines**, no bullet lists:
 - one line naming everything that couldn't be read, together: "Couldn't read the tracker, GitHub or the state file from this session."
-- one line starting **Next:** with the single next action, in one sentence.
+- one line starting **Next:** with the single next action, in one sentence. A ticket in it is named with its summary: "**Next:** finish the frontend kickoff for PROJ-2788 (API key on Get started) in the UI session."
 
 **The table is the first thing in the reply.** Nothing above it: no greeting, no summary, no apology.
 
 Don't replace the table with an explanation, don't explain why a source was unreadable, and don't offer to start or resume work; the user asked where things stand.
 
-**For an epic,** first one row per story, in the epic's story order, then the story table above for the one in progress:
+**For an epic,** first one row per story, in the epic's story order, then the story table above for the one in progress, under a line naming that story with its summary ("**PROJ-2788 (API key on Get started)**", never "**PROJ-2788:**"). The two lines under the tables follow the same rule: "**Next:** open the frontend PR for PROJ-2788 (API key on Get started)."
 
 | Story | Slice | State |
 |---|---|---|
@@ -137,8 +137,8 @@ Both hold one table, numbered across the whole epic, under a heading **Decisions
 
 | # | Story | Question | Options | Picked | Why | Outcome | Reviewed |
 |---|---|---|---|---|---|---|---|
-| 1 | PROJ-2789 | `GET /keys` doesn't check the caller owns the account | fix now / ticket / skip | Fix now | Introduced here; security | a1b2c3d | |
-| 2 | PROJ-2789 | Old lint warnings in `legacy/form.tsx` | fix now / ticket / skip | Ticket | Older; not touched by the slice | PROJ-2811 | |
+| 1 | PROJ-2789 (API keys page) | `GET /keys` doesn't check the caller owns the account | fix now / file and leave / skip | Fix now | Severity 1: a real security finding | PROJ-2812 (`GET /keys` doesn't check the caller owns the account), fixed in a1b2c3d | |
+| 2 | PROJ-2789 (API keys page) | Old lint warnings in `legacy/form.tsx` | fix now / file and leave / skip | File and leave | Severity 4: no effect on behaviour | PROJ-2811 (Old lint warnings in `legacy/form.tsx`) | |
 
 Fill **Outcome** as each row is carried out (a commit or PR, a ticket key, or the reason for a skip). **Reviewed** stays empty until the user reviews it. The `run-slice checkpoint:` comment still records the slice's rows, with the decision you made, so Status, the resume check and `slice-handoff` read what they always have.
 
@@ -242,50 +242,62 @@ Send these, then wait for every report:
 
 Give the user one combined list, bottom line first ("2 tests need a decision, 5 review findings, nothing failing"):
 
-| # | From | Item | Recommendation |
-|---|---|---|---|
-| 1 | Tests | PROJ-XXXX: split proposed | Split as proposed |
-| 2 | API review | … | Fix now |
-| 3 | UI review | … | Ticket for later |
+| # | From | Item | Severity | Recommendation |
+|---|---|---|---|---|
+| 1 | Tests | PROJ-2801 (Copy an API key): split proposed | | Split as proposed |
+| 2 | API review | … | 1 | Fix now |
+| 3 | UI review | … | 3 | File and leave |
 
-Recommend one of: **fix now**, **ticket for later**, or **skip** (with why). **Recommend "fix now" only for two kinds of finding:** anything this slice introduced (in its code, tests, data changes, docs or behavior), and anything, introduced here or not, that stands in the way of the story's or the epic's goal (its acceptance criteria, a security or data-loss risk, or a problem the slice's own change exposes). Everything else, such as older bugs the review happened to read and minor polish, is "ticket for later" unless the user chooses otherwise. Mark each row "introduced here", "blocks the goal" or "older". Without this rule the loop doesn't end: every review of new fixes finds something new, and each fix adds code for the next review to find. For security findings, use the `triage-ticket` way of judging them: is it real, who could exploit it, how bad. Then, with `planning.checkpoints: each`, wait for the user's decisions; with `log_and_review`, decide each row by this rule, log it and go on to step 4 ("Checkpoints: decide, log, review"), stopping only for a row that's a real stop. Show the user the rows as they're logged, in the log's columns (#, Story, Question, Options, Picked, Why, Outcome), so each decision's reason is in front of them, and say where the log is.
+**With `bugs.file_all` (the default), the severity decides.** Give every finding (review findings, exploratory bugs, anything else a session reported that's a problem) a severity on the scale in `roost-config` ("Severity"), with one line on why. A real security finding, judged the `triage-ticket` way (is it real, who could exploit it, how bad), is at least severity 1. Then:
+- **File every finding** as a bug with its severity, the epic as its parent and a "relates to" link to STORY (step 4 says how), before it's fixed or left. Search first, so a finding already filed isn't filed twice.
+- **A severity in `bugs.fix_now_severities`** (default 0, 1 and 2): **fix now**, test-first, without asking the user, whether or not this slice introduced it.
+- **Any other severity:** **file and leave**. Its ticket is where it goes; it isn't fixed in this slice.
+- **Skip** only what isn't a problem at all (a finding that's wrong, with why); log that too.
+
+Rows that aren't findings (a test split, a question about scope) keep their own recommendation.
+
+**With `bugs.file_all: false`,** recommend one of: **fix now**, **ticket for later**, or **skip** (with why). **Recommend "fix now" only for two kinds of finding:** anything this slice introduced (in its code, tests, data changes, docs or behavior), and anything, introduced here or not, that stands in the way of the story's or the epic's goal (its acceptance criteria, a security or data-loss risk, or a problem the slice's own change exposes). Everything else, such as older bugs the review happened to read and minor polish, is "ticket for later" unless the user chooses otherwise. Mark each row "introduced here", "blocks the goal" or "older". For security findings, use the `triage-ticket` way of judging them.
+
+Either rule keeps the loop finite: without one, every review of new fixes finds something new, and each fix adds code for the next review to find.
+
+Then, with `planning.checkpoints: each`, wait for the user's decisions; with `log_and_review`, decide each row by the rule, log it and go on to step 4 ("Checkpoints: decide, log, review"), stopping only for a row that's a real stop. Show the user the rows as they're logged, in the log's columns (#, Story, Question, Options, Picked, Why, Outcome), so each decision's reason is in front of them (with `bugs.file_all`, **Why** starts with the severity, "Severity 2: a reload works around it"), and say where the log is.
 
 **Everything a session reported becomes a row:** every finding, concern or odd thing in any report since the last checkpoint (pre-existing lint errors, a resource that failed to start, a flaky test), not only the review findings. Nothing stays only in a session's report, where the next slice can't find it.
 
-The `run-slice checkpoint:` comment uses one fixed table, so later steps can check it: **#**, **Item**, **Key** (the ticket, once there is one), **Decision**, **Outcome**. Fill **Outcome** as each item is carried out: a commit or PR for "fix now", a ticket key for "ticket for later", a reason for "skip". Say where deferred work goes in the table ("with PROJ-2809"), not only in prose.
+The `run-slice checkpoint:` comment uses one fixed table, so later steps can check it: **#**, **Item**, **Key** (the ticket, once there is one), **Decision**, **Outcome**. With `bugs.file_all`, **Decision** carries the severity ("Fix now, severity 1"). Fill **Outcome** as each item is carried out: a commit or PR for "fix now", the ticket for "file and leave" or "ticket for later", a reason for "skip". Say where deferred work goes in the table ("with PROJ-2809 (API key rotation)"), not only in prose.
 
 ## 4. Fix
 
-- Send each "fix now" item to the session that owns the code, test-first, one commit per item, pushed on the stack (`stacked-prs`).
+- Send each "fix now" item to the session that owns the code, test-first, one commit per item, pushed on the stack (`stacked-prs`). With `bugs.file_all`, name its bug ticket in the message and have the commit name it too; the bug moves to ready for release with the story.
 - An item that needs more than one repo: write each repo's part with `cross-repo-handoff` and send them in `repos` order. Send a dependent repo's part only after the repo it depends on reports done and the stack is restarted.
 - Tell the e2e repo's session the split decisions, so `verify-slice-tests` can carry them out.
-- "Ticket for later" items: create the tickets yourself. Each gets the **epic as its parent** (set at creation; see the tracker adapter for fixing a parent later), Components when the config requires them, and a "relates to" link to STORY.
+- **File the tickets yourself:** with `bugs.file_all`, a bug for every finding (fix now and file and leave alike), with its severity label ("Severity" in the tracker adapter), before the fix is sent; with `false`, only the "ticket for later" items. Each gets the **epic as its parent** (set at creation; see the tracker adapter for fixing a parent later), Components when the config requires them, and a "relates to" link to STORY.
 
 ## 5. Explore
 
-Skip this step when the slice changes no UI (its story names no prototype screen), or the config has no e2e repo: its tests, its acceptance criteria and, for a repo with `apply_gate`, the fresh plan after the apply, are its checks. Otherwise, ask the e2e repo's session to do exploratory testing of **this slice only**, using `release-qa` steps 3 and 4, after loading the data the slice's screens need with `stack.test_data` if the config has it (local stack only): charters from STORY's prototype screen and states, in a real browser, filing only bugs it reproduced, as Bugs under the epic with Components set, each behaviour bug with the test that would catch it (`release-qa` step 4 says how). It shouldn't run the whole e2e suite or give a release call.
+Skip this step when the slice changes no UI (its story names no prototype screen), or the config has no e2e repo: its tests, its acceptance criteria and, for a repo with `apply_gate`, the fresh plan after the apply, are its checks. Otherwise, ask the e2e repo's session to do exploratory testing of **this slice only**, using `release-qa` steps 3 and 4, after loading the data the slice's screens need with `stack.test_data` if the config has it (local stack only): charters from STORY's prototype screen and states, in a real browser, filing only bugs it reproduced, as Bugs under the epic with Components set and, with `bugs.file_all`, a severity, each behaviour bug with the test that would catch it (`release-qa` step 4 says how). It shouldn't run the whole e2e suite or give a release call.
 
-New bugs go back to step 3 (decided and logged, or the user's decision with `each`), then to `bug-bash` in the session that owns each one.
+New bugs go back to step 3 (with `bugs.file_all`, fixed now or left by their severity; decided and logged, or the user's decision with `each`), then the fix-now ones to `bug-bash` in the session that owns each one.
 
 ## 6. Done for this slice?
 
 Loop through steps 2 to 5 until all of these are true:
 - `verify-slice-tests` shows every test automated, passing and done, or split with the user's approval, and every manual test done on a passing `manual run:` comment, except those whose description says `When: after release` ("Manual tests" in the tests adapter). For a slice with no tests because no suite can prove its work before release, every acceptance criterion is checked on its PR, with evidence.
 - A test created for an exploratory bug the user deferred may stay unmarked ("Mark a test automated"): it's automated with that bug's fix, not in this slice. List it in the slice-done comment's **Left open** table with the bug and where the bug went.
-- Every review finding is fixed, ticketed or skipped by the user.
-- Every exploratory bug is fixed or deferred by the user.
+- Every review finding is fixed, ticketed or skipped by the user (with `bugs.file_all`: filed, and fixed when its severity is in `bugs.fix_now_severities`).
+- Every exploratory bug is fixed or deferred by the user (with `bugs.file_all`: filed, and fixed when its severity is in `bugs.fix_now_severities`).
 - Every PR on the stack for this slice is pushed and its checks pass.
 - **Without stacking,** last: once everything else here holds, ask the user to merge the slice's PRs, naming each in Release order, and check each merged. The story moves to ready for release only after that ("Without stacking" in `roost-config`).
 - Every repo with `apply_gate` has its plan applied and recorded for its PR's current head (or, with `when: after_merge`, for the merged commit), with a fresh plan showing no changes ("The apply gate" in `roost-config`). A fix in step 4 or a Copilot fix that changes the plan after an apply sends that repo back to the apply checkpoint (step 1) for the new plan; an earlier apply doesn't count.
 - Every PR for this slice has had a **Copilot review**, and every Copilot thread has an outcome: accepted with its fix commit, declined with a reply saying why, or older and ticketed. As soon as a slice's PRs are pushed, without waiting for CI, send each owning session `references/copilot-review.md`, word for word with the PR numbers filled in, and wait for its table. File the "older" threads as tickets yourself (epic as parent, Components, "relates to" STORY). Accepted fixes count as fixes made since the slice's code review, so the next bullet's review covers them.
-- The fixes made since the slice's code review were reviewed too: each session ran `/code-review` on just the commits after the review in step 2, and each finding is fixed or decided by the user. When you send that review, tell the session to report findings without fixing anything yet, identifying findings those fixes introduced or that stand in the way of the story's or epic's goal, and marking the rest as "older" for the checkpoint. Route all findings through step 3 using its recommendation rule, and carry out only the fixes the user approves in step 4. Review any resulting fixes in the same way. The slice is done when the latest fixes have been reviewed and every finding is fixed, ticketed or skipped by the user.
+- The fixes made since the slice's code review were reviewed too: each session ran `/code-review` on just the commits after the review in step 2, and each finding is fixed or decided by the user. When you send that review, tell the session to report findings without fixing anything yet, identifying findings those fixes introduced or that stand in the way of the story's or epic's goal, and marking the rest as "older" for the checkpoint. Route all findings through step 3 using its rule (with `bugs.file_all`, the severity), and carry out the fixes it decides in step 4. Review any resulting fixes in the same way. The slice is done when the latest fixes have been reviewed and every finding is fixed, ticketed or skipped by the user.
 
 Before calling it done, **reconcile the record**:
 - every checkpoint row has its Outcome;
 - a wide search finds no ticket from this slice that isn't linked to STORY: everything created since the slice's start time whose parent is the epic or whose text mentions STORY, except person-owned tasks (see `roost-config`) and the tests' shared setup where it's a ticket (the tests adapter's "Shared setup"). The start time is the one in the state file; when there isn't one (a resumed run on another machine), use the earlier of STORY's first kickoff comment and its first move to In Progress, and record it. Link any that belong, with the epic as parent and Components set.
 
 Then:
-1. Comment on STORY with the final state: the PRs, the tests and their status, tickets created for later, and bugs filed. End the comment with a **Left open** table (key, summary, where it goes: next slice, before release, or later), which `slice-handoff` reads and checks. Mark the state file's run as finished.
+1. Comment on STORY with the final state: the PRs, the tests and their status, tickets created for later, and bugs filed, each with its severity and its summary. End the comment with a **Left open** table (key, summary, where it goes: next slice, before release, or later), which `slice-handoff` reads and checks. Mark the state file's run as finished.
 2. Run `slice-handoff` with STORY as the finished slice and the next story in the epic's order as the next one. It sorts what's left over, checks the whole epic's tests, and brings the next slice's kickoffs up to date.
    With `fresh_per_slice`, retire STORY's sessions (step 0, item 6) once it reports the next kickoffs current, or, when STORY is the last slice, once it has finished. When run-slice runs alone with `log_and_review`, hold the retirement until the user has answered the slice's review (item 3) and every reversed row is fixed, so each reversal goes to a live session. The next slice, and `build-epic`'s before-release work, start in fresh sessions.
 3. **The next slice.** When `build-epic` is running this slice, don't ask: `build-epic` starts the next slice. When run-slice runs alone:
@@ -333,6 +345,7 @@ Then write exactly one of these three updates. Choose in this order: YOUR TURN i
 Rules for all three:
 - The update is the whole reply: nothing before or after it, and no explaining what you left out.
 - Lead with the answer; one line per fact; plain words, no jargon.
+- Name every ticket by its key and its summary, "PROJ-2789 (API keys page)", never the bare key, unless the roost config sets tickets.name_with_summary to false.
 - Every heading carries the current time (HH:MM, local) and {STORY}: first in the moving heading, right after the label in the other two.
 - Don't paste earlier updates under the new one; the log file keeps the history.
 - Append one line per update to {STATE_DIR}/{LOG}-updates.md: "- HH:MM · {STORY} · what's happening · what's new".
@@ -367,7 +380,7 @@ The UI session, since 13:20: its transcript was last active at 13:19 and its las
 
 ## Report to the user
 
-Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where (for a background session waiting on a permission prompt, `claude attach <id>`). Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then lead with where the slice is ("PROJ-2788: backend done, frontend running"), then a short table of what each session last reported. Keep a running status table during the run, one column per session:
+Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where (for a background session waiting on a permission prompt, `claude attach <id>`). Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then lead with where the slice is ("PROJ-2788 (API key on Get started): backend done, frontend running"), then a short table of what each session last reported. Keep a running status table during the run, one column per session:
 
 | Step | API session | UI session |
 |---|---|---|

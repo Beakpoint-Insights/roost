@@ -23,7 +23,7 @@ Being asked to build the epic is the go-ahead. Don't ask for another one, at the
 
 ## Status: "where are we on the epic?"
 
-Use `run-slice`'s Status for an epic: one row per story in story order, then the step table for the story in progress. Add one line under it: the counts from the epic's **Carry-over** comment ("before release: 2, later: 5"). Read-only; send nothing.
+Load `run-slice` and use its Status for an epic: one row per story in story order, then the step table for the story in progress. Add one line under it: the counts from the epic's **Carry-over** comment ("before release: 2, later: 5"). Every ticket in the reply is named with its summary ("Naming tickets" in `roost-config`), the headings and the closing lines included. Read-only; send nothing.
 
 ## 1. Find where the epic is
 
@@ -56,7 +56,7 @@ Only when the stories have no kickoff comments yet. The plan is written by the l
 For each story, in order, from the first that isn't done:
 
 1. Run `run-slice` for it. Its checkpoints (the combined review list in step 3, the exploratory bugs in step 5) follow `planning.checkpoints` ("Checkpoints: decide, log, review" in `run-slice`):
-   - **`log_and_review` (the default):** decide each row by `run-slice`'s recommendation rule, carry it out and log it in `<team.state_dir>/<EPIC>-decisions.md` and the epic's **Decisions** comment. Don't stop, except for a real stop (a scope change, spending, the apply checkpoint, a blocker only the user can clear), and then only for that row.
+   - **`log_and_review` (the default):** decide each row by `run-slice`'s rule (with `bugs.file_all`, the default, every finding is filed as a bug with its severity, and severities in `bugs.fix_now_severities` are fixed now, without asking: "Severity" in `roost-config`), carry it out and log it in `<team.state_dir>/<EPIC>-decisions.md` and the epic's **Decisions** comment. Don't stop, except for a real stop (a scope change, spending, the apply checkpoint, a blocker only the user can clear), and then only for that row.
    - **`each`:** they're the user's. Collect each checkpoint's decisions in one message; don't split them into several questions.
 2. When the slice is done, `run-slice` runs `slice-handoff` for it. With `log_and_review`, its sorting table is decided and logged the same way. With `each`, show the sorting table; it's the only stop between slices.
 3. Once the sorting is decided, let `slice-handoff` finish its remaining steps (the Carry-over comment, the epic's tests, the next story's kickoffs, the stacks). Then start the next story straight away, from those updated kickoffs, and log "start the next slice" as a decision. Don't ask whether to.
@@ -88,7 +88,7 @@ Person-owned tasks (labelled `tracker.person_task_label`) are never sent to a se
 6. Run `close-out-epic` for EPIC. Every open ticket gets a place: fixed before release (back to step 1), moved to the epic's follow-up epic, or made standalone, each with a link back and a description that stands on its own. The epic ends with no open tickets except what's being fixed and the deploy ticket.
 7. **Refresh the rollout runbook,** if the epic has one. Ask the session of `deploy.runbooks.repo` to run `write-runbook` again on the epic's deploy ticket, against the finished stack: check every command against the code, fill in the literal values, add the migrations and anything else the build changed, and take off the draft mark. The runbook and the deploy ticket's sub-tasks must still match. The new commit goes on top of that repo's stack and into the Release order comment.
 8. Ask the e2e repo's session to run `release-qa` for EPIC; when the config has no e2e repo, ask the lead repo's session, and `release-qa` does its no-browser QA. It gives the release call, which also needs every manual test done on a passing run (except after-release ones), every `apply:` recorded with no drift, and every "before release" item done.
-9. New release-blocking bugs from QA go back to step 1, with the user's decision first. Anything QA finds that can wait goes through `close-out-epic` again. If a fix changes a migration or a rollout command, refresh the runbook again (step 7).
+9. New bugs from QA are filed with their severity. With `bugs.file_all`, the severities in `bugs.fix_now_severities` go back to step 1 without asking, and are logged as decisions; with `false`, release-blocking ones go back to step 1, with the user's decision first. Anything QA finds that can wait goes through `close-out-epic` again. If a fix changes a migration or a rollout command, refresh the runbook again (step 7).
 
 Shipping (merging the stacks in Release order and deploying) isn't part of this skill. A repo with `apply_gate` is different: its plans are applied slice by slice through `run-slice`'s apply checkpoint, so before the release call, check every one of its PRs has its `apply:` comment and a fresh plan shows no changes ("The apply gate" in `roost-config`). Whenever you tell the user a stack is ready to merge, name every PR the merge takes and check each belongs to that deploy (`stacked-prs`, One deploy per stack); if the repos release with a release PR (`deploy.release_tool`, for example Release Please), for the one that follows, run `git fetch origin`, then check `git diff --name-only origin/main origin/<release branch>` shows only the release files. End with the release call, the Release order comment, and the close-out comment saying what was deferred and where it went.
 
@@ -102,6 +102,6 @@ Use `run-slice`'s progress updates: its three formats and its update prompt, wor
 
 ## Report to the user
 
-Lead with where the epic is ("PROJ-2306: slices 1 to 3 done, slice 4 frontend running"), then a 🙋 **Your turn** block if there's anything to do, then the epic Status table.
+Lead with where the epic is ("PROJ-2306 (Self-serve API keys): slices 1 to 3 done, PROJ-2789 (API keys page) frontend running"), then a 🙋 **Your turn** block if there's anything to do, then the epic Status table.
 
-At the end: the release call, every PR in Release order with its checks, the tests and their status, the person-owned tasks and manual tests (`When: after release`) still to do after release (with their owners), and what was deferred, taken from the epic's **Close-out** comment (`close-out-epic` clears the Carry-over comment).
+Every ticket in a report is named with its summary ("Naming tickets" in `roost-config`). At the end: the release call, every PR in Release order with its checks, the tests and their status, the person-owned tasks and manual tests (`When: after release`) still to do after release (with their owners), and what was deferred, taken from the epic's **Close-out** comment (`close-out-epic` clears the Carry-over comment).
