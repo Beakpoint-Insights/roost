@@ -3,7 +3,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Agent|SendMessage|Bash",
+        "matcher": "Agent|Task|SendMessage|Bash",
         "hooks": [
           {
             "type": "command",

@@ -89,6 +89,11 @@ class GuardTest(unittest.TestCase):
         self.assertIn("run-slice: backend kickoff for #123", reason)
         self.assertIn("[roost-step: none", reason)
 
+    def test_task_is_checked_like_agent(self):
+        reason = self.assertDenies("task-ad-hoc-review")
+        self.assertIn("agent brief", reason)
+        self.assertPasses("task-run-slice-first-line")
+
     def test_first_line_starting_with_a_skill_passes(self):
         self.assertPasses("send-run-slice-first-line")
 
@@ -222,7 +227,7 @@ class HooksJsonTest(unittest.TestCase):
         with open(os.path.join(ROOT, "hooks", "hooks.json"), encoding="utf-8") as f:
             hooks = json.load(f)["hooks"]
         pre = hooks["PreToolUse"][0]
-        self.assertEqual(pre["matcher"], "Agent|SendMessage|Bash")
+        self.assertEqual(pre["matcher"], "Agent|Task|SendMessage|Bash")
         self.assertEqual(pre["hooks"][0]["command"], 'python3 -I "${CLAUDE_PLUGIN_ROOT}/hooks/skill_guard.py"')
         start = hooks["SessionStart"][0]
         self.assertEqual(start["matcher"], "compact")

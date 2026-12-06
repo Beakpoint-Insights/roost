@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""roost's skill guard: a PreToolUse hook on Agent, SendMessage and Bash.
+"""roost's skill guard: a PreToolUse hook on Agent (Task in older Claude Code),
+SendMessage and Bash.
 
 In a session running a roost orchestrator skill (build-epic, run-slice, run-bug
 or review-epic), it denies a brief or message that isn't a roost step: one whose
@@ -143,7 +144,7 @@ def reason_for(tool, verdict):
             "visible in the command. Pass the brief inline in a quoted heredoc "
             "(\"$(cat <<'EOF' ... EOF)\"), as run-slice step 0 shows. " + STEP_HELP
         )
-    what = {"Agent": "agent brief", "SendMessage": "message", "Bash": "session's brief"}.get(tool, "text")
+    what = {"Agent": "agent brief", "Task": "agent brief", "SendMessage": "message", "Bash": "session's brief"}.get(tool, "text")
     return (
         f"roost skill guard: you're running a roost orchestrator skill, and this {what} "
         "doesn't say which roost step it is. " + STEP_HELP
@@ -154,7 +155,7 @@ def decide(data, skills=None):
     """The deny reason for one PreToolUse input, or None to pass."""
     tool = data.get("tool_name")
     tool_input = data.get("tool_input")
-    if not isinstance(tool_input, dict) or tool not in ("Agent", "SendMessage", "Bash"):
+    if not isinstance(tool_input, dict) or tool not in ("Agent", "Task", "SendMessage", "Bash"):
         return None
     # Inside a subagent (agent_id is set only there), pass: the parent's brief
     # to it was already checked, and its own calls aren't roost steps, even
@@ -167,7 +168,7 @@ def decide(data, skills=None):
             return None
     if tool == "Bash" and not isinstance(tool_input.get("command"), str):
         return None
-    if tool == "Agent" and not isinstance(tool_input.get("prompt"), str):
+    if tool in ("Agent", "Task") and not isinstance(tool_input.get("prompt"), str):
         return None
     if tool == "Bash" and not starts_session(tool_input["command"]):
         return None
@@ -177,7 +178,7 @@ def decide(data, skills=None):
     if tool == "Bash":
         verdict = bash_verdict(tool_input["command"], skills)
     else:
-        text = tool_input["prompt"] if tool == "Agent" else tool_input["message"]
+        text = tool_input["message"] if tool == "SendMessage" else tool_input["prompt"]
         verdict = None if names_a_step(text, skills) else "deny"
     return reason_for(tool, verdict) if verdict else None
 

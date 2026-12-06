@@ -4,6 +4,16 @@
     "tool_name": "Agent",
     "tool_input": {"description": "Review the PR", "prompt": "Review this PR for bugs and report what you find.", "subagent_type": "general-purpose"}
   },
+  "task-ad-hoc-review": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Task",
+    "tool_input": {"description": "Review the PR", "prompt": "Review this PR for bugs and report what you find.", "subagent_type": "general-purpose"}
+  },
+  "task-run-slice-first-line": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Task",
+    "tool_input": {"description": "Review", "prompt": "run-slice: step 2 review for #123\n\nRun /code-review on the branch."}
+  },
   "agent-names-release-qa": {
     "hook_event_name": "PreToolUse",
     "tool_name": "Agent",
