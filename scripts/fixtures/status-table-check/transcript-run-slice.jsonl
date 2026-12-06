@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"run slice PROJ-2789"},"sessionId":"t1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01","name":"Skill","input":{"skill":"roost:run-slice","args":"PROJ-2789"}}]},"sessionId":"t1"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01","content":"Launching skill: roost:run-slice"}]},"sessionId":"t1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"The backend kickoff is out to the API session."}]},"sessionId":"t1"}

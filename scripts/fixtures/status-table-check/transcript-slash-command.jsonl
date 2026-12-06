@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":"<command-message>roost:build-epic</command-message>\n<command-name>/roost:build-epic</command-name>\n<command-args>PROJ-2306</command-args>"},"sessionId":"t3"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Building PROJ-2306 (Self-serve API keys)."}]},"sessionId":"t3"}

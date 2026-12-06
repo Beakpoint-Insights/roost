@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"bug bash PROJ-2822"},"sessionId":"t2"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01","name":"Skill","input":{"skill":"roost:bug-bash","args":"PROJ-2822"}}]},"sessionId":"t2"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01","content":"Launching skill: roost:bug-bash"}]},"sessionId":"t2"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Fixed PROJ-2822 (Spans without attributes crash the exporter)."}]},"sessionId":"t2"}
