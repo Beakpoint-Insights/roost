@@ -1,0 +1,29 @@
+[
+  {
+    "pid": 4101,
+    "cwd": "/home/dev/src/acme-api/.claude/worktrees/PROJ-2789-backend",
+    "kind": "bg",
+    "startedAt": 1772631000000,
+    "sessionId": "5b0f6a3e-1111-4c2a-9a10-000000000001",
+    "name": "PROJ-2789 API session",
+    "status": "busy"
+  },
+  {
+    "pid": 4102,
+    "cwd": "/home/dev/src/acme-web/.claude/worktrees/PROJ-2789-frontend",
+    "kind": "bg",
+    "startedAt": 1772631010000,
+    "sessionId": "5b0f6a3e-2222-4c2a-9a10-000000000002",
+    "name": "PROJ-2789 Web session",
+    "status": "busy"
+  },
+  {
+    "pid": 4000,
+    "cwd": "/home/dev/src",
+    "kind": "interactive",
+    "startedAt": 1772630000000,
+    "sessionId": "5b0f6a3e-0000-4c2a-9a10-000000000000",
+    "name": "PROJ-2306 orchestrator",
+    "status": "busy"
+  }
+]

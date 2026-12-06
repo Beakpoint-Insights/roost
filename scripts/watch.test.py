@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Tests skills/run-slice/scripts/watch.py with no network and no sessions: a
+fake runner answers its `claude agents --json` and `gh` calls from the recorded
+answers in scripts/fixtures/watch/, and the tests move the clock themselves.
+
+Run: python3 scripts/watch.test.py
+"""
+import contextlib
+import datetime
+import io
+import json
+import os
+import sys
+import tempfile
+import time
+import unittest
+
+os.environ["TZ"] = "UTC"
+time.tzset()
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPT = os.path.join(ROOT, "skills", "run-slice", "scripts", "watch.py")
+FIXTURES = os.path.join(ROOT, "scripts", "fixtures", "watch")
+sys.path.insert(0, os.path.dirname(SCRIPT))
+
+import watch  # noqa: E402
+
+API = "PROJ-2789 API session"
+WEB = "PROJ-2789 Web session"
+API_ID = "5b0f6a3e-1111-4c2a-9a10-000000000001"
+WEB_ID = "5b0f6a3e-2222-4c2a-9a10-000000000002"
+
+
+def fixture(name):
+    with open(os.path.join(FIXTURES, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def at(hhmm):
+    """The test day's time HH:MM, UTC, as a Unix time."""
+    h, m = (int(x) for x in hhmm.split(":"))
+    return datetime.datetime(2026, 3, 4, h, m, tzinfo=datetime.timezone.utc).timestamp()
+
+
+class FakeRunner:
+    """Answers watch's run(argv) calls from recorded answers.
+
+    `agents` is the fixture `claude agents --json` prints; `prs` maps
+    (repo, number) and `branches` maps (repo, branch) to a fixture, or to
+    ("error", fixture) for a `gh` failure. Every call is kept in `calls`.
+    """
+
+    def __init__(self, agents="agents-busy.json", prs=None, branches=None, rate_limit="rate-limit.json"):
+        self.agents = agents
+        self.prs = prs or {}
+        self.branches = branches or {}
+        self.rate_limit = rate_limit
+        self.calls = []
+
+    @staticmethod
+    def answer(entry):
+        if isinstance(entry, tuple):
+            return 1, "", fixture(entry[1])
+        return 0, fixture(entry), ""
+
+    def __call__(self, argv):
+        self.calls.append(list(argv))
+        if argv[:3] == ["claude", "agents", "--json"]:
+            if self.agents is None:
+                return 1, "", "claude: command not found"
+            return 0, fixture(self.agents), ""
+        if argv[:3] == ["gh", "pr", "view"]:
+            repo = argv[argv.index("--repo") + 1]
+            return self.answer(self.prs[(repo, int(argv[3]))])
+        if argv[:2] == ["gh", "api"] and argv[2] == "rate_limit":
+            return 0, fixture(self.rate_limit), ""
+        if argv[:2] == ["gh", "api"] and argv[2].startswith("repos/"):
+            parts = argv[2].split("/")
+            repo, branch = "/".join(parts[1:3]), "/".join(parts[4:])
+            return self.answer(self.branches[(repo, branch)])
+        raise AssertionError("unexpected call: %r" % (argv,))
+
+    def gh_calls(self):
+        return [c for c in self.calls if c[0] == "gh"]
+
+
+def watcher(runner, sessions=(API, WEB), branches=(), prs=(), start="14:00", transcripts=None):
+    transcripts = transcripts or {}
+    return watch.Watcher(
+        sessions=list(sessions),
+        branches=[watch.parse_branch(b, "acme/acme-api") for b in branches],
+        prs=[watch.parse_pr(p, "acme/acme-api") for p in prs],
+        run=runner,
+        transcript_mtime=lambda sid: transcripts.get(sid),
+        start=at(start),
+    )
+
+
+class Targets(unittest.TestCase):
+    def test_plain_targets_use_the_default_repo(self):
+        self.assertEqual(watch.parse_branch("PROJ-2789-backend", "acme/acme-api"), ("acme/acme-api", "PROJ-2789-backend"))
+        self.assertEqual(watch.parse_pr("603", "acme/acme-api"), ("acme/acme-api", 603))
+        self.assertEqual(watch.parse_pr("#603", "acme/acme-api"), ("acme/acme-api", 603))
+
+    def test_qualified_targets_name_their_own_repo(self):
+        self.assertEqual(watch.parse_branch("acme/acme-web:PROJ-2789-frontend", "acme/acme-api"),
+                         ("acme/acme-web", "PROJ-2789-frontend"))
+        self.assertEqual(watch.parse_pr("acme/acme-web#613", None), ("acme/acme-web", 613))
+
+    def test_a_plain_target_without_a_repo_is_an_error(self):
+        with self.assertRaises(ValueError):
+            watch.parse_branch("PROJ-2789-backend", None)
+        with self.assertRaises(ValueError):
+            watch.parse_pr("603", None)
+
+
+class Silence(unittest.TestCase):
+    def test_nothing_changed_prints_nothing(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"},
+                            branches={("acme/acme-web", "PROJ-2789-frontend"): "branch-frontend.json"})
+        w = watcher(runner, branches=["acme/acme-web:PROJ-2789-frontend"], prs=["603"])
+        self.assertEqual(w.poll(at("14:00")), [])
+        self.assertEqual(w.poll(at("14:02")), [])
+        self.assertEqual(w.poll(at("14:04")), [])
+
+    def test_checks_already_finished_when_armed_print_nothing(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-done.json"})
+        w = watcher(runner, prs=["603"])
+        self.assertEqual(w.poll(at("14:00")), [])
+        self.assertEqual(w.poll(at("14:02")), [])
+
+
+class Checks(unittest.TestCase):
+    def test_checks_reaching_a_final_state_print_one_line(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
+        w = watcher(runner, prs=["603"])
+        self.assertEqual(w.poll(at("14:00")), [])
+        runner.prs[("acme/acme-api", 603)] = "pr-603-done.json"
+        self.assertEqual(w.poll(at("14:02")), [
+            "14:02 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
+        self.assertEqual(w.poll(at("14:04")), [], "the same result isn't reported twice")
+
+    def test_one_gh_call_per_pr_per_poll(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
+        w = watcher(runner, branches=["PROJ-2789-backend"], prs=["603"])
+        w.poll(at("14:00"))
+        w.poll(at("14:02"))
+        self.assertEqual(len(runner.gh_calls()), 2, "the PR's head covers its branch: no separate branch call")
+
+
+class Commits(unittest.TestCase):
+    def test_a_new_commit_on_a_prs_branch(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
+        w = watcher(runner, prs=["603"])
+        w.poll(at("14:00"))
+        runner.prs[("acme/acme-api", 603)] = "pr-603-new-commit.json"
+        self.assertEqual(w.poll(at("14:22")), [
+            "14:22 new commit: PROJ-2789-backend (acme/acme-api) at b7c8d9e, PR #603"])
+
+    def test_a_new_commit_on_a_branch_without_a_pr(self):
+        runner = FakeRunner(branches={("acme/acme-web", "PROJ-2789-frontend"): "branch-frontend.json"})
+        w = watcher(runner, branches=["acme/acme-web:PROJ-2789-frontend"])
+        self.assertEqual(w.poll(at("14:06")), [])
+        runner.branches[("acme/acme-web", "PROJ-2789-frontend")] = "branch-frontend-new-commit.json"
+        self.assertEqual(w.poll(at("14:32")), [
+            "14:32 new commit: PROJ-2789-frontend (acme/acme-web) at d00dfee"])
+
+    def test_a_branch_that_appears_is_a_new_commit(self):
+        runner = FakeRunner(branches={("acme/acme-web", "PROJ-2789-frontend"): ("error", "gh-not-found.txt")})
+        w = watcher(runner, branches=["acme/acme-web:PROJ-2789-frontend"])
+        self.assertEqual(w.poll(at("14:00")), [], "a branch not pushed yet isn't an error")
+        self.assertEqual(w.poll(at("14:02")), [])
+        runner.branches[("acme/acme-web", "PROJ-2789-frontend")] = "branch-frontend.json"
+        self.assertEqual(w.poll(at("14:06")), [
+            "14:06 new commit: PROJ-2789-frontend (acme/acme-web) at c0ffee0"])
+
+
+class Sessions(unittest.TestCase):
+    def test_busy_to_idle_prints_one_line(self):
+        runner = FakeRunner()
+        w = watcher(runner)
+        self.assertEqual(w.poll(at("14:00")), [])
+        runner.agents = "agents-api-idle.json"
+        self.assertEqual(w.poll(at("14:02")), ["14:02 idle: PROJ-2789 API session went idle (was busy)"])
+        self.assertEqual(w.poll(at("14:04")), [])
+
+    def test_idle_when_armed_is_not_a_change(self):
+        runner = FakeRunner(agents="agents-api-idle.json")
+        w = watcher(runner)
+        self.assertEqual(w.poll(at("14:00")), [])
+
+    def test_a_session_no_longer_listed(self):
+        runner = FakeRunner()
+        w = watcher(runner)
+        w.poll(at("14:00"))
+        runner.agents = "agents-web-gone.json"
+        self.assertEqual(w.poll(at("14:02")), ["14:02 gone: PROJ-2789 Web session isn't listed by claude agents any more"])
+        self.assertEqual(w.poll(at("14:04")), [])
+
+    def test_a_session_never_listed_is_said_once(self):
+        runner = FakeRunner(agents="agents-web-gone.json")
+        w = watcher(runner)
+        self.assertEqual(w.poll(at("14:00")), ["14:00 gone: PROJ-2789 Web session isn't listed by claude agents"])
+        self.assertEqual(w.poll(at("14:02")), [])
+
+    def test_claude_agents_failing_is_said_once(self):
+        runner = FakeRunner(agents=None)
+        w = watcher(runner, sessions=[API])
+        self.assertEqual(w.poll(at("14:00")), ["14:00 watch error: claude agents --json: claude: command not found"])
+        self.assertEqual(w.poll(at("14:02")), [])
+
+
+class Stall(unittest.TestCase):
+    def stalled(self, **kw):
+        runner = FakeRunner(agents="agents-all-idle.json",
+                            prs={("acme/acme-web", 613): "pr-613-dirty.json"})
+        transcripts = {API_ID: at("14:04"), WEB_ID: at("14:06")}
+        return runner, watcher(runner, prs=["acme/acme-web#613"], transcripts=transcripts, **kw)
+
+    def test_all_idle_and_no_commit_for_15_minutes_is_a_stall(self):
+        runner, w = self.stalled(start="14:10")
+        self.assertEqual(w.poll(at("14:10")), [])
+        self.assertEqual(w.poll(at("14:24")), [], "14 minutes since the watcher started")
+        self.assertEqual(w.poll(at("14:26")), [
+            "14:26 stall: PROJ-2789 API session idle since 14:04, PROJ-2789 Web session idle since 14:06;"
+            " no new commit on PROJ-2789-frontend since 14:05; PR #613 mergeStateStatus DIRTY"])
+        self.assertEqual(w.poll(at("14:28")), [], "a stall is reported once")
+
+    def test_a_stall_is_measured_from_the_transcripts_and_commits(self):
+        runner, w = self.stalled(start="13:00")
+        self.assertEqual(w.poll(at("14:20")), [])
+        self.assertEqual(w.poll(at("14:22")), [
+            "14:22 stall: PROJ-2789 API session idle since 14:04, PROJ-2789 Web session idle since 14:06;"
+            " no new commit on PROJ-2789-frontend since 14:05; PR #613 mergeStateStatus DIRTY"])
+
+    def test_a_busy_session_is_not_a_stall(self):
+        runner, w = self.stalled(start="13:00")
+        runner.agents = "agents-api-idle.json"
+        self.assertEqual(w.poll(at("14:40")), [])
+        self.assertEqual(w.poll(at("14:50")), [])
+
+    def test_activity_after_a_stall_lets_the_next_one_be_reported(self):
+        runner, w = self.stalled(start="13:00")
+        self.assertEqual(len(w.poll(at("14:30"))), 1)
+        runner.agents = "agents-busy.json"
+        self.assertEqual(w.poll(at("14:32")), [])
+        runner.agents = "agents-all-idle.json"
+        lines = w.poll(at("14:34"))
+        self.assertEqual(lines, ["14:34 idle: PROJ-2789 API session went idle (was busy)",
+                                 "14:34 idle: PROJ-2789 Web session went idle (was busy)"])
+        self.assertEqual(w.poll(at("14:46")), [], "14 minutes since they were last seen busy")
+        self.assertEqual(w.poll(at("14:48")), [
+            "14:48 stall: PROJ-2789 API session idle since 14:32, PROJ-2789 Web session idle since 14:32;"
+            " no new commit on PROJ-2789-frontend since 14:05; PR #613 mergeStateStatus DIRTY"])
+
+    def test_without_a_transcript_idle_counts_from_when_it_was_seen(self):
+        runner = FakeRunner(agents="agents-busy.json")
+        w = watcher(runner, sessions=[API], start="14:00")
+        w.poll(at("14:00"))
+        runner.agents = "agents-api-idle.json"
+        w.poll(at("14:10"))
+        self.assertEqual(w.poll(at("14:24")), [])
+        self.assertEqual(w.poll(at("14:26")), ["14:26 stall: PROJ-2789 API session idle since 14:10"])
+
+
+class RateLimit(unittest.TestCase):
+    def test_a_rate_limit_pauses_gh_until_the_reset(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
+        w = watcher(runner, prs=["603"])
+        w.poll(at("14:00"))
+        runner.prs[("acme/acme-api", 603)] = ("error", "gh-rate-limited.txt")
+        self.assertEqual(w.poll(at("14:02")), [
+            "14:02 rate limited: GitHub's API limit is used up until 15:00; no gh calls until then"])
+        calls = len(runner.gh_calls())
+        self.assertEqual(w.poll(at("14:04")), [])
+        self.assertEqual(w.poll(at("14:58")), [])
+        self.assertEqual(len(runner.gh_calls()), calls, "no gh call while the limit is used up")
+        runner.prs[("acme/acme-api", 603)] = "pr-603-done.json"
+        self.assertEqual(w.poll(at("15:00")), [
+            "15:00 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
+
+    def test_another_gh_error_is_said_once(self):
+        runner = FakeRunner(prs={("acme/acme-api", 999): ("error", "gh-not-found.txt")})
+        w = watcher(runner, prs=["999"])
+        self.assertEqual(w.poll(at("14:00")), [
+            "14:00 watch error: PR #999 (acme/acme-api): gh: Branch not found (HTTP 404)"])
+        self.assertEqual(w.poll(at("14:02")), [])
+
+
+class Transcripts(unittest.TestCase):
+    def test_finds_a_transcript_in_any_project_folder(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = os.path.join(home, "projects", "-home-dev-src-acme-web--claude-worktrees-PROJ-2789-frontend")
+            os.makedirs(folder)
+            os.makedirs(os.path.join(home, "projects", "-home-dev-src-acme-web"))
+            path = os.path.join(folder, WEB_ID + ".jsonl")
+            with open(path, "w") as f:
+                f.write("{}\n")
+            os.utime(path, (at("14:06"), at("14:06")))
+            self.assertEqual(watch.transcript_mtime(WEB_ID, claude_dir=home), at("14:06"))
+            self.assertIsNone(watch.transcript_mtime(API_ID, claude_dir=home))
+
+
+class CommandLine(unittest.TestCase):
+    def test_polls_no_faster_than_every_two_minutes(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
+            watch.parse_args(["--repo", "acme/acme-api", "--session", API, "--interval", "30"])
+        self.assertEqual(e.exception.code, 2)
+        self.assertEqual(watch.parse_args(["--repo", "acme/acme-api", "--session", API]).interval, 120)
+
+    def test_needs_something_to_watch(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
+            watch.parse_args(["--repo", "acme/acme-api"])
+        self.assertEqual(e.exception.code, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
