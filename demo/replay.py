@@ -61,7 +61,7 @@ SCRIPT = """
 . I recommend no: the team's file is the whole voice. Reply "approve", or tell me what to change.
 > I agree -> the team's file is the whole voice. approve
 * Kickoffs posted on #60 to #63. #60 started in the roost session.
-. Updates every 5 minutes; say "stop" to end them.
+. Updates come when something changes, or every 30 minutes at most; say "stop" to end them.
 - 4 hours later
 > i just got back after a break. bring me up to speed on #56 and #60
 

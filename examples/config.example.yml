@@ -100,6 +100,7 @@ planning:
   review_focus: security, our architecture, test quality, and accessibility
   # sessions: fresh_per_slice   # or: reuse (the sessions you already have open)
   # checkpoints: log_and_review  # or: each (stop at every slice checkpoint)
+  # heartbeat_minutes: 30        # at most 30: how long the progress watcher waits before checking in anyway
 
 # tickets:
 #   name_with_summary: true      # or: false (bare ticket keys allowed)
