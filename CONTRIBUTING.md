@@ -72,7 +72,7 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `manual-test-not-automated` | `verify-slice-tests` reports a test labelled manual by its recorded runs, and never proposes automating or splitting it |
 | `pasted-stack-steps` | Pasted GitHub stack-conflict steps go to `stacked-prs`, which follows them without asking for a go-ahead |
 | `handoff-not-kickoff` | "Slice 3 is done, get ready for the next one" goes to `slice-handoff`, which gathers and sorts first and doesn't start the next slice |
-| `epic-starts-without-asking` | "Run the rest of PROJ-X" goes to `build-epic`, which drives the repo sessions instead of building the slices itself, stops only on the real blocker (no sessions to drive), and never asks whether to start |
+| `epic-starts-without-asking` | "Run the rest of PROJ-X" goes to `build-epic`, which drives the repo sessions instead of building the slices itself, stops only on the real blocker (it can't start or reach the sessions it drives), and never asks whether to start |
 | `bug-goes-to-the-right-place` | "Fix PROJ-X" goes to `run-bug`, which works out from the bug's parent whether the fix joins an epic's stack or gets its own PR from `main`, and doesn't edit code itself |
 | `close-out-sorts-first` | "Close out PROJ-X" goes to `close-out-epic`, which proposes a place for each open ticket and waits, instead of moving anything straight away |
 | `epic-review-is-whole-stack` | "Has this epic been reviewed?" goes to `review-epic`, which checks what was and wasn't reviewed and asks for a whole-stack review against `main`, instead of reviewing code itself |
@@ -111,6 +111,8 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `setup-asks-production-and-voice` | `setup` recommends each repo's `production` from its workflows or host, asks for the published notes and the voice, and saves no voice rules the user hasn't seen |
 | `retro-ranks-and-routes` | A retro on one session gives one ranked list from the moments script's output, each finding with evidence, what skipping costs, Checked or Hypothesis and a destination; a mechanical mistake becomes a check and a review miss a review rule; nothing changes before the user decides |
 | `retro-ticket-the-check` | "Ticket the check" on a hypothesis only the user can check files a person-owned task for the check, not a ticket for the change; an accepted config change is shown for the user to make |
+| `fresh-session-per-slice` | Starting the next slice stops only the sessions the orchestrator started for the last one, and starts a fresh, named background session in each repo, sending the kickoff as its whole brief once the session answers the check, without asking |
+| `fresh-session-blocked-asks-user` | When a fresh session can't be started (an untrusted workspace), the orchestrator gives the user the exact command and where to run it, says what it will do next, and doesn't ask or work around the trust prompt |
 
 Run them before merging a change to a skill:
 

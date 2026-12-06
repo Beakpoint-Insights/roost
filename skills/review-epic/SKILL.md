@@ -7,7 +7,7 @@ description: Review a whole epic's code before it's released, in every repo it t
 
 Slice reviews look at one slice against the slice below it, and bug fixes added after a slice's review often get none. Nothing looks at the epic as a whole, the way it will merge. This skill does, once, before release.
 
-Talk to the repo sessions exactly as `run-slice` describes. You never review, edit or test any repo yourself.
+Talk to the repo sessions exactly as `run-slice` describes. You never review, edit or test any repo yourself. With `planning.sessions: fresh_per_slice` (the default), the sessions are `build-epic`'s `<EPIC> <repo.session>` ones; start any that isn't there the way `run-slice` step 0 does, with that name, and leave stopping them to `build-epic`. With `reuse`, they're the user's open sessions.
 
 **First, load the team config with `roost-config`.**
 

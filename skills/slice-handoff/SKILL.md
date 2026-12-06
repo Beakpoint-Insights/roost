@@ -98,6 +98,7 @@ Rewrite each comment as one whole, current text. Don't add "Update:" notes to th
 - When any repo DONE or NEXT touches uses the local stack (isn't `local_stack: false`): the local stack runs the newest branch of each repo that uses it, its migrations are applied to `stack.database.local`, and every `stack.services` URL answers, so NEXT's kickoff starts clean.
 - Every repo with `apply_gate` that DONE touched has DONE's plan applied and recorded, and a fresh plan shows no changes. Drift, or a plan nobody applied, is an open item for step 2.
 - DONE is at `tracker.statuses.ready_for_release` (without stacking, only once its PRs have merged; "Without stacking" in `roost-config`).
+- Last, when there's a NEXT, NEXT's kickoffs are current: re-read each one as step 5 left it, and check it names the branches on the stack now and every "next slice" item from step 2. Say so in the report. This is what lets the orchestrator stop DONE's sessions (`run-slice` step 0, "Retire them"), since NEXT's fresh sessions get only their kickoff, the Carry-over comment and the branch. With no NEXT, the orchestrator stops DONE's sessions once this skill has finished. This skill stops no session itself.
 
 ## Report
 
@@ -107,7 +108,7 @@ Anything the user must do goes first, in a 🙋 **Your turn** block, one line pe
 |---|---|
 | Carry-over | links to the Carry-over comment, with counts per place |
 | Epic tests | pass/fail per test, and anything reopened |
-| NEXT kickoffs | what changed in each |
+| NEXT kickoffs | what changed in each, and that each is current |
 | Stacks | PRs and checks, rebased or not, local stack state |
 
 If DONE was the last slice, end with: "Last slice done. Next: `release-qa` for EPIC."

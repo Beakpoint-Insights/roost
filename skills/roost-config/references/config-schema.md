@@ -116,6 +116,7 @@ The local environment the sessions run and test against. *Optional.* Leave it ou
 | `reference_prompt` | *Optional.* A finished tech lead prompt to show how detailed one should be. |
 | `services_needing_setup` | *Optional.* Outside services a rollout may need set up (for example "Stripe, WorkOS"). |
 | `review_focus` | What `/code-review` should focus on in a slice. |
+| `sessions` | *Optional.* `fresh_per_slice` (the default): `run-slice` starts a fresh background session in each repo for each slice, named for the story, and stops it after `slice-handoff` (once the next kickoffs are current, or after the last slice); `build-epic` starts its own for planning and the before-release work. `reuse`: the user's open sessions do every slice. |
 
 ## `deploy`
 

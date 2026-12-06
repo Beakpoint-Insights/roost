@@ -1,11 +1,11 @@
 ---
 name: build-epic
-description: Build an epic from its tech lead prompt to release QA, through the user's repo sessions (one per repo in the team's roost config). If the stories have no kickoff comments yet, it first sends the epic's tech lead prompt to the lead repo's session, brings the plan to the user for approval, and has the kickoffs posted. Then it runs run-slice for each story in order, slice-handoff between stories, the epic's "before release" work, review-epic, close-out-epic and release-qa. Starts without asking and keeps going on its own; stops only for decisions that are the user's (the plan, each slice's checkpoints, each handoff's sorting table) and for real blockers. Answers "where are we on the epic?" from the tracker, GitHub and its state file. Use when the user says "build PROJ-X", "build the epic", "develop PROJ-X", "start building PROJ-X", "do all the slices", "take this epic to release", or the older "run the epic" and "run the rest of PROJ-X". Run it from a separate orchestrator session, not from inside any of the repos.
+description: Build an epic from its tech lead prompt to release QA, through one Claude session per repo in the team's roost config (by default fresh background sessions, run-slice's for each slice, stopped after slice-handoff, and build-epic's own for planning and the before-release work). If the stories have no kickoff comments yet, it first sends the epic's tech lead prompt to the lead repo's session, brings the plan to the user for approval, and has the kickoffs posted. Then it runs run-slice for each story in order, slice-handoff between stories, the epic's "before release" work, review-epic, close-out-epic and release-qa. Starts without asking and keeps going on its own; stops only for decisions that are the user's (the plan, each slice's checkpoints, each handoff's sorting table) and for real blockers. Answers "where are we on the epic?" from the tracker, GitHub and its state file. Use when the user says "build PROJ-X", "build the epic", "develop PROJ-X", "start building PROJ-X", "do all the slices", "take this epic to release", or the older "run the epic" and "run the rest of PROJ-X". Run it from a separate orchestrator session, not from inside any of the repos.
 ---
 
 # Build Epic
 
-You coordinate a whole epic the way `run-slice` coordinates one story. You never edit, build or run tests in any repo yourself. One session per repo in the config's `repos` does the work, through `SendMessage`, exactly as `run-slice` describes. The **lead session** is the session of `planning.lead_repo`.
+You coordinate a whole epic the way `run-slice` coordinates one story. You never edit, build or run tests in any repo yourself. One session per repo in the config's `repos` does the work, through `SendMessage`, exactly as `run-slice` describes. With `planning.sessions: fresh_per_slice` (the default), each slice gets fresh sessions that `run-slice` starts, named for the story, and stops after `slice-handoff` (once the next kickoffs are current, or after the last slice), and planning and the before-release work get sessions of your own (Inputs); with `reuse`, the user's open sessions do every slice. The **lead session** is the session of `planning.lead_repo`.
 
 **First, load the team config with `roost-config`.**
 
@@ -14,7 +14,12 @@ Being asked to build the epic is the go-ahead. Don't ask for another one, at the
 ## Inputs
 
 - **EPIC:** the epic's ticket key.
-- A session for each repo the epic touches must be open. If one isn't, that's a blocker: ask the user to open it, and stop.
+- **The sessions:** with `fresh_per_slice`, you start them the way `run-slice` step 0 starts a slice's sessions (same directory rule, start, check and blocker), and stop only the ones you started:
+  - **Each slice:** `run-slice` starts and stops them.
+  - **Planning (step 2):** one session in the lead repo, named `<EPIC> <repo.session>` (for example "PROJ-2306 API session"). Its brief is the tech lead prompt, word for word, under the first line "build-epic: plan EPIC as its tech lead". The prompt says what to report; don't add the generic report request. Plan changes and the go-ahead to post the kickoffs go to the same session. Stop it once step 2's check (item 5) passes. On a resume where planning isn't finished and that session is gone, start a fresh one with the same name and send it "resume planning EPIC", with the plan's path and branch from the state file and what's left (the checkpoint, or posting the missing kickoffs). Never send the tech lead prompt again: that starts a second stack.
+  - **Before release (step 4):** one session for each repo that has before-release work, named `<EPIC> <repo.session>`, started when that repo's first item is sent. Its brief is that first item's instruction, as step 4 says, with the report request; every later step 4 item for that repo (fixes, `review-epic`, the runbook refresh, `release-qa`) goes to the same session. Stop them once `release-qa` has given its call and no before-release fix is outstanding.
+
+  With `reuse`, a session for each repo the epic touches must be open; if one isn't, that's a blocker: ask the user to open it, and stop.
 
 ## Status: "where are we on the epic?"
 
@@ -22,7 +27,7 @@ Use `run-slice`'s Status for an epic: one row per story in story order, then the
 
 ## 1. Find where the epic is
 
-**Before anything else, new build or resumed:** work out which roost you run ("Which roost is running" in `roost-config`), then do `run-slice`'s step 0: find the sessions and check every one runs the same roost as you, stopping if they don't. Record all of them in `EPIC.md` and say yours in your first report. Planning (step 2) and the before-release work (step 4) send work without going through `run-slice`, so this check can't wait for it.
+**Before anything else, new build or resumed:** work out which roost you run ("Which roost is running" in `roost-config`), and say it in your first report. With `reuse`, then do `run-slice`'s step 0 now: find the sessions and check every one runs the same roost as you, stopping if they don't, and record them in `EPIC.md`; planning (step 2) and the before-release work (step 4) send work without going through `run-slice`, so this check can't wait for it. With `fresh_per_slice` there are no sessions to find yet: each one is checked as it's started (Inputs).
 
 1. **Story order:** the order the epic's build guide or its stories give ("Slice 1", "Slice 2", …); if neither says, the order the stories were created in.
 2. **Each story's state:** at `tracker.statuses.ready_for_release` or later is done; otherwise use `run-slice`'s resume check for it.
@@ -54,13 +59,13 @@ For each story, in order, from the first that isn't done:
 2. When the slice is done, `run-slice` runs `slice-handoff` for it. Show the handoff's sorting table; it's the only stop between slices.
 3. When the user has answered the sorting table, let `slice-handoff` finish its remaining steps (the Carry-over comment, the epic's tests, the next story's kickoffs, the stacks). Then start the next story straight away, from those updated kickoffs. Don't ask whether to.
 
-Between slices, carry the same sessions on. Say at the top of each kickoff message which story it's for, since the sessions have just worked on another one.
+Between slices, with `fresh_per_slice`, never carry a session on: `run-slice` stops the finished slice's sessions and starts the next story's fresh, each with its kickoff, the Carry-over comment and its branch as its whole brief. With `reuse`, carry the same sessions on, and say at the top of each kickoff message which story it's for, since the sessions have just worked on another one.
 
 ## 4. Before release
 
 Before QA, if `deploy.migrations_run_on_deploy` is false, check the epic's deploy ticket lists every migration on the stacks, with pre-deploy sub-tasks for staging and production (`stacked-prs`). Add whatever is missing.
 
-After the last slice, `slice-handoff` runs with no next slice, so everything it sorts is "before release" or "later".
+After the last slice, `slice-handoff` runs with no next slice, so everything it sorts is "before release" or "later". With `fresh_per_slice`, `run-slice` then stops the last slice's sessions, before any of the work below and before `release-qa`.
 
 Manual tests with `When: after release` don't hold up the release call; list them in the final report with the user as their owner.
 
@@ -86,7 +91,7 @@ Shipping (merging the stacks in Release order and deploying) isn't part of this 
 
 ## Keep the state file current
 
-`<team.state_dir>/EPIC.md` holds the config the run uses (its path and `team.name`; on a resume, stop if a different one loaded, as "Orchestrators record their config" in `roost-config` says), the roost the run uses (the line from "Which roost is running" in `roost-config`, checked against every session as `run-slice` step 0 does), the story order, the story in progress, the sessions, the Release order and Carry-over comment IDs, and each story's outcome in one line (PRs, tests, what was carried over). Each story's own detail stays in `<team.state_dir>/STORY.md`, which `run-slice` keeps. Update it after every slice and every decision.
+`<team.state_dir>/EPIC.md` holds the config the run uses (its path and `team.name`; on a resume, stop if a different one loaded, as "Orchestrators record their config" in `roost-config` says), the roost the run uses (the line from "Which roost is running" in `roost-config`, checked against every session as `run-slice` step 0 does), the story order, the story in progress, the sessions (with `fresh_per_slice`, each one's id, name and directory, and whether it's stopped), the Release order and Carry-over comment IDs, and each story's outcome in one line (PRs, tests, what was carried over). Each story's own detail stays in `<team.state_dir>/STORY.md`, which `run-slice` keeps. Update it after every slice and every decision.
 
 ## Progress updates
 
