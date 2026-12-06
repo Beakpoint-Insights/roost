@@ -9,8 +9,8 @@ stop once, listing the bare keys, so the reply is sent again with each ticket
 named. It never blocks when a Stop hook is already continuing the turn
 (`stop_hook_active`), so it can't loop.
 
-A key is GitHub-style `#123` (two or more digits) always, and `<PROJECT>-123`
-when the team config's `tracker.kind` is `jira`. Code spans, code blocks and
+A key is GitHub-style `#123` (two or more digits) when the team config's
+`tracker.kind` is `github`, and `<PROJECT>-123` when it is `jira`. Code spans, code blocks and
 URLs are ignored, and so is a pull request's number ("PR #185"). A key followed
 by " (" or by a table cell holding text ("#123 | summary") is named.
 
@@ -150,18 +150,21 @@ def _drop_named_table_rows(text, key):
     return "\n".join(lines)
 
 
-def bare_refs(text, project=None):
-    """The ticket keys `text` names without a summary: GitHub-style first, then
-    `project`'s Jira keys when a project is given, each sorted by number."""
+def bare_refs(text, project=None, github=True):
+    """The ticket keys `text` names without a summary: GitHub-style first (when
+    `github`), then `project`'s Jira keys when a project is given, each sorted
+    by number."""
     any_key = r"#\d{2,}" + (r"|\b" + re.escape(project) + r"-\d+" if project else "")
     text = _strip_code_links_and_commits(text or "")
     text = _drop_named_table_rows(text, re.compile(any_key))
-    github = {
-        int(m.group(1))
-        for m in _GITHUB_KEY.finditer(text)
-        if not _PULL_REQUEST_BEFORE.search(text[max(0, m.start() - 200) : m.start()])
-    }
-    refs = ["#%d" % n for n in sorted(github)]
+    numbers = set()
+    if github:
+        numbers = {
+            int(m.group(1))
+            for m in _GITHUB_KEY.finditer(text)
+            if not _PULL_REQUEST_BEFORE.search(text[max(0, m.start() - 200) : m.start()])
+        }
+    refs = ["#%d" % n for n in sorted(numbers)]
     if project:
         jira = re.compile(r"(?<![\w/&-])" + re.escape(project) + r"-(\d+)\b(?!-)" + _NAMED_AFTER)
         refs += ["%s-%d" % (project, n) for n in sorted({int(n) for n in jira.findall(text)})]
@@ -237,11 +240,14 @@ def decide(data, environ=os.environ):
         return None
     if _false(config.get("tickets.name_with_summary")):
         return None
-    project = config.get("tracker.jira.project") if config.get("tracker.kind") == "jira" else None
+    kind = config.get("tracker.kind")
+    project = config.get("tracker.jira.project") if kind == "jira" else None
+    if kind != "github" and not project:
+        return None
     reply = data.get("last_assistant_message")
     if not isinstance(reply, str) or not reply:
         reply = last_assistant_text(data.get("transcript_path"))
-    refs = bare_refs(reply, project)
+    refs = bare_refs(reply, project, github=kind == "github")
     if not refs:
         return None
     # Checked last: reading the whole transcript costs the most.

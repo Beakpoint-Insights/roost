@@ -231,6 +231,10 @@ class HookTest(unittest.TestCase):
     def test_jira_other_project_and_branch_ignored(self):
         self.assertPasses("Branch ACME-12-frontend, and OTHER-5 is another project's.", config=JIRA)
 
+    def test_github_key_not_checked_for_jira_tracker(self):
+        self.assertPasses("CI is green on #185.", config=JIRA)
+        self.assertPasses("CI is green on #185.", config=EXAMPLE_CONFIG)
+
     def test_jira_key_not_checked_for_github_tracker(self):
         self.assertPasses("Fixed ACME-12.", config=GITHUB)
 
@@ -298,7 +302,7 @@ class HelperTest(unittest.TestCase):
 
     def test_jira_project(self):
         bare = self.hook.bare_refs
-        self.assertEqual(bare("PROJ-9 and PROJ-10 (x) and #12", project="PROJ"), ["#12", "PROJ-9"])
+        self.assertEqual(bare("PROJ-9 and PROJ-10 (x) and #12", project="PROJ", github=False), ["PROJ-9"])
         self.assertEqual(bare("XPROJ-9 and proj-9", project="PROJ"), [])
 
     def test_example_config_values(self):
