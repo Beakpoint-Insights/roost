@@ -7,6 +7,7 @@ Python 3 standard library only. The hooks import it from their own folder.
 import json
 import os
 import re
+import tempfile
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -123,3 +124,55 @@ def last_assistant_text(path):
     except OSError:
         return ""
     return text
+
+
+# --- Blocking a stop once --------------------------------------------------
+#
+# Claude Code sets stop_hook_active on every stop that follows a Stop hook's
+# block, whichever hook blocked. With more than one Stop hook, each hook keeps
+# its own "blocked once" mark for the session, so it still checks a rewrite
+# another hook asked for, and blocks at most once per chain of rewrites.
+
+
+def _block_mark(data, hook):
+    session = data.get("session_id")
+    if not isinstance(session, str) or not session:
+        return None
+    name = re.sub(r"[^A-Za-z0-9_.-]", "_", session)[:200]
+    return os.path.join(tempfile.gettempdir(), "roost-hooks", "%s.%s" % (name, hook))
+
+
+def blocked_already(data, hook):
+    """True when `hook` already blocked this chain of stops, so it must pass.
+    A stop without stop_hook_active starts a new chain and clears the mark.
+    Without a session id, or when the mark can't be written (so it can't
+    loop), any stop_hook_active counts, as before."""
+    mark = _block_mark(data, hook)
+    if not data.get("stop_hook_active"):
+        if mark:
+            try:
+                os.remove(mark)
+            except OSError:
+                pass
+        return False
+    if mark is None or os.path.exists(mark):
+        return True
+    folder = os.path.dirname(mark)
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError:
+        return True
+    return not os.access(folder, os.W_OK)
+
+
+def remember_block(data, hook):
+    """Marks that `hook` blocked this chain of stops."""
+    mark = _block_mark(data, hook)
+    if not mark:
+        return
+    try:
+        os.makedirs(os.path.dirname(mark), exist_ok=True)
+        with open(mark, "w", encoding="utf-8"):
+            pass
+    except OSError:
+        pass

@@ -49,6 +49,10 @@ def fixture(name):
     return os.path.join(FIXTURES, name)
 
 
+# Where the hooks keep their "blocked once" marks during the tests.
+MARKS = tempfile.TemporaryDirectory()
+
+
 def new_session():
     return "test-" + uuid.uuid4().hex
 
@@ -63,7 +67,8 @@ def run_hook(message=None, transcript=GATED, raw=None, **extra):
             data["last_assistant_message"] = message
         data.update(extra)
         raw = json.dumps(data)
-    proc = subprocess.run([sys.executable, "-I", HOOK], input=raw, capture_output=True, text=True, timeout=30)
+    env = dict(os.environ, TMPDIR=MARKS.name)
+    proc = subprocess.run([sys.executable, "-I", HOOK], input=raw, capture_output=True, text=True, timeout=30, env=env)
     out = proc.stdout.strip()
     return proc.returncode, (json.loads(out) if out else None), proc.stderr
 

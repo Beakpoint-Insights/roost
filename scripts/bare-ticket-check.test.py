@@ -79,6 +79,7 @@ class Run:
         data.update(extra)
         env = {k: v for k, v in os.environ.items() if k != "ROOST_CONFIG"}
         env["HOME"] = self.home
+        env["TMPDIR"] = self.dir.name
         if config is not None:
             env["ROOST_CONFIG"] = config if os.path.isabs(config) else fixture(config)
         proc = subprocess.run(

@@ -7,7 +7,8 @@ and You. In a session running a roost orchestrator skill (build-epic,
 run-slice, run-bug or review-epic), this hook reads the reply that's about to
 end the turn and, if it doesn't open with those rows, blocks the stop once, so
 the reply is sent again with the table first. It never blocks when a Stop hook
-is already continuing the turn (`stop_hook_active`), so it can't loop.
+has already blocked this chain of stops (roost_session's blocked_already), so it
+can't loop.
 
 A progress update's heading (🟢 moving, 🙋 YOUR TURN or ⚠️ STALLED) may come
 right above the table. A reply that opens with run-slice's Status table (its
@@ -28,7 +29,9 @@ import sys
 # -I leaves the script's own folder off sys.path; add it back for roost_session.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from roost_session import last_assistant_text, running_orchestrator  # noqa: E402
+from roost_session import blocked_already, last_assistant_text, remember_block, running_orchestrator  # noqa: E402
+
+HOOK = "status-table-check"
 
 ROWS = ("done", "now", "next", "you")
 STATUS_HEADERS = (("step", "state", "evidence"), ("story", "slice", "state"))
@@ -91,7 +94,7 @@ REASON = (
 
 def decide(data):
     """The block reason for one Stop hook input, or None to pass."""
-    if data.get("stop_hook_active"):
+    if blocked_already(data, HOOK):
         return None
     reply = data.get("last_assistant_message")
     if not isinstance(reply, str) or not reply.strip():
@@ -113,6 +116,7 @@ def main():
         return 0
     reason = decide(data)
     if reason:
+        remember_block(data, HOOK)
         json.dump({"decision": "block", "reason": reason}, sys.stdout)
     return 0
 
