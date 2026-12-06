@@ -19,6 +19,7 @@ when:
   checks done:  every check on a PR's head reached a final state, and the
                 list of checks is the same as at the last poll
   new commit:   a watched branch, or a PR's head, moved
+  dirty:        a PR turned DIRTY: it has conflicts with its base
   idle:         a session went from busy to idle
   gone:         a session isn't listed any more
   stall:        every session has been idle, with no new commit and no
@@ -272,6 +273,9 @@ class Watcher:
         if not all(self._final(c) for c in checks):
             self.ci_seen_running = now
         self._moved((repo, branch), (sha, when), lines, ", PR #%d" % number)
+        merge = self.pr_state[(repo, number)]["merge"]
+        if merge == "DIRTY" and not first and (before is None or before["merge"] != "DIRTY"):
+            lines.append("dirty: PR #%d (%s) has conflicts with its base (mergeStateStatus DIRTY)" % (number, repo))
         # Keyed by each check run, not by the commit, so a re-run's result on
         # the same commit is reported too.
         runs = (repo, number, sha, tuple(sorted(self._run_key(c) for c in checks)))

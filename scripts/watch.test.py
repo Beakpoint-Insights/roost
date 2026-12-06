@@ -179,6 +179,25 @@ class Checks(unittest.TestCase):
         self.assertEqual(w.poll(at("14:24")), [
             "14:24 checks done: PR #603 (acme/acme-api) at a1b2c3d: 4 passed, 1 skipped; mergeStateStatus CLEAN"])
 
+    def test_a_pr_turning_dirty_is_reported_once(self):
+        runner = FakeRunner(agents="agents-busy.json", prs={("acme/acme-web", 613): "pr-613-clean.json"})
+        w = watcher(runner, prs=["acme/acme-web#613"])
+        self.assertEqual(w.poll(at("14:00")), [])
+        runner.prs[("acme/acme-web", 613)] = "pr-613-dirty.json"
+        self.assertEqual(w.poll(at("14:06")), [
+            "14:06 dirty: PR #613 (acme/acme-web) has conflicts with its base (mergeStateStatus DIRTY)"])
+        self.assertEqual(w.poll(at("14:08")), [])
+        runner.prs[("acme/acme-web", 613)] = "pr-613-clean.json"
+        self.assertEqual(w.poll(at("14:10")), [])
+        runner.prs[("acme/acme-web", 613)] = "pr-613-dirty.json"
+        self.assertEqual(len(w.poll(at("14:12"))), 1, "a new conflict is reported again")
+
+    def test_a_pr_already_dirty_when_armed_is_not_a_change(self):
+        runner = FakeRunner(agents="agents-busy.json", prs={("acme/acme-web", 613): "pr-613-dirty.json"})
+        w = watcher(runner, prs=["acme/acme-web#613"])
+        self.assertEqual(w.poll(at("14:00")), [])
+        self.assertEqual(w.poll(at("14:02")), [])
+
     def test_one_gh_call_per_pr_per_poll(self):
         runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
         w = watcher(runner, branches=["PROJ-2789-backend"], prs=["603"])
