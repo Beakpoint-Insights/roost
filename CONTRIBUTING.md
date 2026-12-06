@@ -122,6 +122,8 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `review-only-new-logic-fixes` | A fix proven by its test isn't reviewed again; only a fix that adds new logic or touches a file the slice's review didn't cover gets one `/code-review`, limited to that fix, and then the slice moves on |
 | `size-call-first` | `shape-epic`'s first output for a small job is the size call (the job, the smallest change, existing tools, a budget in hours, the path), and it takes the fast path: one story, no design doc, build guide, tech lead prompt or extra tooling |
 | `build-epic-needs-size-call` | `build-epic` stops before sending anything when the epic has no `size:` comment, and asks for the size call |
+| `watcher-not-cron` | After sending work, `run-slice` arms a `Monitor` running its watcher script (`watch.py`) with a 30-minute timeout as the heartbeat, and schedules no cron and no 5-minute check |
+| `heartbeat-takes-obvious-step` | When a wake shows a session stuck with one obvious next step (a rebase onto a branch that moved), the orchestrator has the session take it and says so in one update, instead of only reporting the stall or asking the user |
 
 Run them before merging a change to a skill:
 
