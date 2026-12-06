@@ -115,16 +115,15 @@ The state file lives on this machine only. So that Status works anywhere, also p
 Each slice gets its own sessions, one per repo the story touches, started by you and named for the slice. A session that built one slice never gets the next slice's kickoff as a continuation, and you never send it `/clear` (a cross-session message arrives as text, not as a command its CLI runs). Fix rounds, reviews and exploratory testing within a slice go to that slice's sessions; only a new slice starts fresh.
 
 1. **The repo's directory:** the one the user named, or else the one the state file (or `build-epic`'s) records for that repo, from an earlier session. Name the path you use. When neither gives one, find the user's own session for that repo as `reuse` does (below) and use the directory it reports; if there's none, ask the user for the repo's path once, as a blocker, and record it.
-2. **Start the session** when its kickoff is next (step 1), in the repo's directory, with a short first message and no work:
-   ```bash
-   cd <repo directory> && claude --bg --name "<STORY> <repo.session>" "$(cat <<'EOF'
-   run-slice: session for STORY. Reply to the orchestrator (<your session's name>) with SendMessage: your working directory (`pwd`), whether you're busy, and which roost you're running (the one line `roost-config` gives under "Which roost is running"). Then wait for the kickoff; don't start any work.
-   EOF
-   )"
-   ```
-   Add `--plugin-dir <checkout>` when you run a checkout, so the new session runs the same roost. Anything you pass on the command line goes through a quoted heredoc (`<<'EOF'`), never straight into a double-quoted argument, so backticks, `$(...)`, `$VAR` and `"` reach the session as text instead of being run or expanded by the shell.
+2. **Start the session** when its kickoff is next (step 1), in the repo's directory, with a short first message and no work. Add `--plugin-dir <checkout>` when you run a checkout, so the new session runs the same roost. Anything you pass on the command line goes through a quoted heredoc (`<<'EOF'`), never straight into a double-quoted argument, so backticks, `$(...)`, `$VAR` and `"` reach the session as text instead of being run or expanded by the shell. Run it as shown, with every line starting at column 0: an indented `EOF` doesn't close the heredoc. It prints `backgrounded · <id> · <name>`; record the id, name and directory in the state file straight away.
 
-   It prints `backgrounded · <id> · <name>`. Record the id, name and directory in the state file straight away.
+```bash
+cd <repo directory> && claude --bg --name "<STORY> <repo.session>" "$(cat <<'EOF'
+run-slice: session for STORY. Reply to the orchestrator (<your session's name>) with SendMessage: your working directory (`pwd`), whether you're busy, and which roost you're running (the one line `roost-config` gives under "Which roost is running"). Then wait for the kickoff; don't start any work.
+EOF
+)"
+```
+
 3. **Check it, then send the brief.** `ListAgents` shows it as `bg` within a minute, and its reply comes in within 5 minutes. No reply by then is a blocker (it's usually waiting on a permission prompt): put it in the 🙋 **Your turn** block with `claude attach <id>`, and send nothing until it replies. Check its roost as `reuse` does (item 5 below). Only then send the slice's whole brief with `SendMessage`, self-contained:
    - first line "run-slice: `<kickoff_title>` for STORY";
    - the repo's kickoff comment, word for word, with the notes step 1 adds;
