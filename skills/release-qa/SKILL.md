@@ -65,7 +65,7 @@ The subagent sees nothing of this conversation, so its brief holds everything it
 
 Its report is what this session uses for the report (step 5). So this session's part of step 3 is the briefs, the subagents, and their reports: it needs no browser of its own, anywhere in this skill. Asked how you'd explore, answer with that, first: the subagents, their briefs, and what comes back. If this run can't start them yet, say so last, in one line, as a blocker ("Once a session can start subagents, I'll run charters 1 to 3").
 
-**Never read a full-size screenshot in this session.** When you must look at one yourself (to settle a doubt about a subagent's report, say), shrink a copy and read only the copy: `python3 <this skill's folder>/scripts/shrink_image.py <screenshot> [<copy>]` makes one 800 px on its long side with whichever of `sips`, ImageMagick or Pillow is installed, and prints the copy's path. If it says none is installed, don't read the image: ask a subagent to look at it and describe it.
+**Never read a full-size screenshot in this session.** When you must look at one yourself (to settle a doubt about a subagent's report, say), shrink a copy and read only the copy: `python3 <this skill's folder>/scripts/shrink_image.py <screenshot> [<copy>]` makes one 800 px on its long side with whichever of `sips`, ImageMagick or Pillow is installed, and prints the copy's path. If it can't make one (none is installed, or each one installed failed), don't read the image: ask a subagent to look at it and describe it.
 
 ## 4. File bugs
 
