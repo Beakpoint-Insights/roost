@@ -76,9 +76,16 @@ def opens_with_status_table(text):
         return False
     if tuple(_label(c) for c in rows[0]) in STATUS_HEADERS:
         return True
-    labels = [_label(r[0]) for r in rows]
-    if labels and labels[0] == "" and all(not c for c in rows[0]):
-        labels = labels[1:]
+    if all(not c for c in rows[0]):
+        rows = rows[1:]
+    labels = []
+    for row in rows:
+        label = _label(row[0])
+        if label:
+            labels.append(label)
+        elif not labels:
+            return False  # A continuation row needs a labelled row above it.
+        # An empty label continues the row above (a second You action, say).
     return tuple(labels) == ROWS
 
 

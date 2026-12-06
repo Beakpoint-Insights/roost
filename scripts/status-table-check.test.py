@@ -101,6 +101,20 @@ class HookTest(unittest.TestCase):
             with self.subTest(heading=heading):
                 self.assertPasses(heading + "\n" + TABLE)
 
+    def test_continuation_row_passes(self):
+        # A second You action on its own row, with an empty label.
+        rows = TABLE.replace("**Nothing to do right now.**", "1. **Sign in to AWS.** Run `! aws sso login`.")
+        self.assertPasses(rows + "| | 2. **Approve the workflow run on #604.** |\n")
+        middle = TABLE.replace("| 🔄 **Now** |", "| | and the API session idles |\n| 🔄 **Now** |")
+        self.assertPasses(middle)
+
+    def test_continuation_row_first_blocks(self):
+        rows = TABLE.split("\n")
+        self.assertBlocks("\n".join(rows[:2] + ["| | stray |"] + rows[2:]))
+
+    def test_label_with_text_after_it_blocks(self):
+        self.assertBlocks(TABLE.replace("✅ **Done**", "✅ **Done** (since 13:00)"))
+
     def test_leading_blank_lines_pass(self):
         self.assertPasses("\n\n" + TABLE)
 
