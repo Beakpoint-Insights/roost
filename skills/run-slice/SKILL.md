@@ -315,12 +315,12 @@ A slice is cut to its job, not trimmed, when either of these happens:
 
 The cut:
 1. **Stop everything a criterion doesn't need:** fixes outside step 3's fix-now rule, queued reviews (step 6's review of fixes included), polish, extra exploration. Tell each session what to stop, in one message each.
-2. **Ship what meets the story's acceptance criteria.** Only the work a criterion still needs, and the fix-now findings (step 3: a severity in `bugs.fix_now_severities` the slice introduced or that blocks the goal), carry on. No other fix rounds run, and fixes made after the cut aren't reviewed again.
+2. **Ship what meets the story's acceptance criteria.** Only the fix-now findings (step 3: a severity in `bugs.fix_now_severities` the slice introduced or that blocks the goal) carry on, and the work on any criterion that isn't met yet, until the user answers for it (below). No other fix rounds run, and fixes made after the cut aren't reviewed again.
 3. **File everything else as tickets with a severity** (step 3 and step 4): each stopped finding and fix, and each polish item a session started or offered, so nothing stopped is lost; each with the epic as parent and a "relates to" link to STORY. An older fix-now severity goes before release, as step 3 says.
 4. **Log the cut as a decision** ("Checkpoints: decide, log, review"): what set it off (twice the budget, or the user's words), what stopped, and where each item went. With `planning.checkpoints: each`, record it in the state file and a `run-slice checkpoint:` comment instead.
 5. **Tell the user** in one short table what was cut and where each item went, then go on to step 6 with what's left: a stopped item counts as ticketed.
 
-**A cut that would drop an acceptance criterion is a real stop:** it changes the story's scope. Stop for that criterion only, with a recommendation and why: finish it (what it still needs, and about how long) or move it out of the story into a follow-up ticket. Carry out and log the rest of the cut meanwhile. Never drop a criterion yourself.
+**A cut that would drop an acceptance criterion is a real stop:** it changes the story's scope. Any criterion not met at the cut is one, since shipping what meets the criteria leaves it out; don't wait to see whether the next attempt passes. Ask the user now, for each such criterion only, with a recommendation and why: finish it (what it still needs, and about how long) or move it out of the story into a follow-up ticket. Carry out and log the rest of the cut meanwhile, without asking about it. Never drop a criterion yourself.
 
 ## Progress updates while sessions work
 
