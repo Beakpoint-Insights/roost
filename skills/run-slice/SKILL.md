@@ -41,7 +41,7 @@ The steps are always these, in this order: the kickoffs, then the same five. Nam
 **Always show the table, even when you can't read everything.** If a step's state can't be told (a source couldn't be read, or nothing records it), mark that row ❔ Unknown rather than guess.
 
 Under the table, **at most two lines**, no bullet lists:
-- one line naming everything that couldn't be read, together, by kind, with no paths or addresses: "Couldn't read the tracker, GitHub or the state file from this session."
+- one line naming everything that couldn't be read, together, by kind, with no paths, addresses or ticket keys ("the story's tests", never "PROJ-2788's tests"): "Couldn't read the tracker, GitHub or the state file from this session."
 - one line starting **Next:** with the single next action, in one sentence. A ticket in it is named with its summary: "**Next:** finish the frontend kickoff for PROJ-2788 (API key on Get started) in the UI session." When you couldn't read a ticket's summary, write "PROJ-2788 (summary unknown)", never the bare key.
 
 **The table is the first thing in the reply.** Nothing above it: no greeting, no summary, no apology.
