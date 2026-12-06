@@ -113,6 +113,8 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `retro-ticket-the-check` | "Ticket the check" on a hypothesis only the user can check files a person-owned task for the check, not a ticket for the change; an accepted config change is shown for the user to make |
 | `fresh-session-per-slice` | Starting the next slice stops only the sessions the orchestrator started for the last one, and starts a fresh, named background session in each repo, sending the kickoff as its whole brief once the session answers the check, without asking |
 | `fresh-session-blocked-asks-user` | When a fresh session can't be started (an untrusted workspace), the orchestrator gives the user the exact command and where to run it, says what it will do next, and doesn't ask or work around the trust prompt |
+| `checkpoint-decided-and-logged` | At a slice checkpoint, with `planning.checkpoints: log_and_review`, the orchestrator decides the routine rows by `run-slice`'s recommendation rule and logs each with its reasoning, and stops only for the row that changes the story's scope |
+| `decisions-reviewed-before-qa` | Before release QA, `build-epic` shows the whole decisions log as one checkpoint for the user's review, says a reversed decision is fixed before release, and doesn't start QA until the user answers |
 
 Run them before merging a change to a skill:
 
