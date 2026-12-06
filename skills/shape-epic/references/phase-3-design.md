@@ -20,7 +20,7 @@ Every design has a section headed **Existing tools considered**, before the desi
 
 Save it as a comment on the epic whose first line is `tools:`: the section itself for a prototype, and for a design doc, a link to the doc's section. Post it once and edit it in place when the design changes. Phase 7 fills the tech lead prompt from it.
 
-A dependency licence check, for example, is an established licence checker set up with the allowed list (very_good_cli's for Dart, one of the npm checkers for Node), not a script that reads each package's licence. A script that wraps a tool and re-checks its output counts as writing your own: configure the tool instead, unless the section says what the tool can't do.
+A CI check for broken links in the docs, for example, is lychee or markdown-link-check set up with the paths to skip, not a script that fetches each link. A script that wraps a tool and re-checks its output counts as writing your own: configure the tool instead, unless the section says what the tool can't do.
 
 ## UI prototype
 
