@@ -71,7 +71,7 @@ Its report is what this session uses for the report (step 5). So this session's 
 
 ## 4. File bugs
 
-Step 3's subagents file the bugs their charters find, by this step, and report the keys. A screenshot goes into a bug as a file, by its path: attaching it doesn't mean reading it, and this session never reads a full-size one (step 3).
+The subagents file the bugs, following this step, and report each one's key: step 3's subagents the bugs their charters find, and step 2's the product bugs they reproduce. This session files none itself. A screenshot goes into a bug as a file, by its path: attaching it doesn't mean reading it, and this session never reads a full-size one (step 3).
 
 Before filing, search for duplicates: the epic's existing bugs and a text search on the symptom. If one exists, comment with the new evidence instead. If a closed bug is back, file a new one linked as "relates to" and call it a regression.
 
