@@ -35,11 +35,11 @@ Send each session one message (they can all run at once):
 - **Focus on what slice reviews miss:** how the slices interact end to end; fixes layered on fixes; secrets, tokens and authorization across the whole flow; data and migrations; concurrency; error paths and accessibility across the flow; duplicated code left between slices; tests that pass for the wrong reason.
 - **Point it at** the never-reviewed PRs from step 1.
 - **Grade every finding,** drop false positives (and say how many), and don't fix anything yet.
-- **Report:** numbered findings, each with its severity on roost's scale (0 to 4, "Severity" in `roost-config`; a real security finding is at least 1), `file:line`, the PR and story it came from, whether that code had been reviewed before, and what the session would do.
+- **Report:** numbered findings, each with its severity on roost's scale (0 to 4, "Severity" in `roost-config`; a real security finding is severity 0 or 1, one number), `file:line`, the PR and story it came from, whether that code had been reviewed before, and what the session would do.
 
 ## 3. Decide each finding
 
-One combined list for every repo, bottom line first ("2 findings at severity 1 in never-reviewed code, 9 at severity 3 or 4"), each finding with its severity and, for each, **fix now**, **ticket for later** (with `bugs.file_all`, **file and leave**), or **skip** (with why, only for a finding that isn't real). Judge security findings the `triage-ticket` way: a real one is at least severity 1.
+One combined list for every repo, bottom line first ("2 findings at severity 1 in never-reviewed code, 9 at severity 3 or 4"), each finding with its severity and, for each, **fix now**, **ticket for later** (with `bugs.file_all`, **file and leave**), or **skip** (with why, only for a finding that isn't real). Judge security findings the `triage-ticket` way: a real one is severity 0 or 1, one number.
 
 - **With `bugs.file_all` (the default):** the severity decides ("Severity" in `roost-config`): a severity in `bugs.fix_now_severities` is fixed now, the rest are filed and left. Don't ask the user. Log each row in the epic's decisions log (`run-slice`, "Checkpoints: decide, log, review"), with the severity as its reason, so the user reviews it with the rest before release; show the list in the report. A finding whose fix would add or drop an acceptance criterion or a story still stops for the user.
 - **With `bugs.file_all: false`:** this is the skill's only stop. Wait for the user's decisions.

@@ -63,7 +63,7 @@ Before filing, search for duplicates: the epic's existing bugs and a text search
 Each bug:
 - **In the tracker's project,** **type** Bug, **parent** the epic, the run's **label**, plus `qa.security_label` if it touches who's signed in, sessions, account takeover, or data leaking between users or tenants, and its **severity** label ("Severity" in the tracker adapter). **Components** set, when `tracker.components_required`.
 - **Summary:** what the user experiences, in plain words, not the internal cause.
-- **Description:** what happened and what should have (cite the epic's flow table or story); numbered steps from a signed-out browser with exact URLs; environment (flags, branches, SHAs); evidence (screenshot, console errors, the failing request's method, path and status, with tokens and cookies removed); found by (scenario name, or "exploratory: charter N"); severity, 0 to 4 on roost's scale ("Severity" in `roost-config`; a real security bug is at least 1), with one sentence why.
+- **Description:** what happened and what should have (cite the epic's flow table or story); numbered steps from a signed-out browser with exact URLs; environment (flags, branches, SHAs); evidence (screenshot, console errors, the failing request's method, path and status, with tokens and cookies removed); found by (scenario name, or "exploratory: charter N"); severity, 0 to 4 on roost's scale ("Severity" in `roost-config`; a real security bug is severity 0 or 1, one number), with one sentence why.
 
 Only file what you've reproduced by hand at least once.
 
