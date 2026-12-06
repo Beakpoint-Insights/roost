@@ -250,7 +250,8 @@ Give the user one combined list, bottom line first ("2 tests need a decision, 5 
 
 **With `bugs.file_all` (the default), the severity decides.** Give every finding (review findings, exploratory bugs, anything else a session reported that's a problem) a severity on the scale in `roost-config` ("Severity"), with one line on why. A real security finding, judged the `triage-ticket` way (is it real, who could exploit it, how bad), is severity 0 or 1. Give one number per finding, not a range or "at least". Don't hold a fix-now finding for a separate triage round: send it to be fixed straight away; its failing test, written first, confirms it (a finding the test shows isn't real is closed with that evidence). Then:
 - **File every finding** as a bug with its severity, the epic as its parent and a "relates to" link to STORY (step 4 says how), before it's fixed or left. Search first, so a finding already filed isn't filed twice.
-- **A severity in `bugs.fix_now_severities`** (default 0, 1 and 2): **fix now**, test-first, without asking the user, whether or not this slice introduced it.
+- **A severity in `bugs.fix_now_severities`** (default 0, 1 and 2) **that this slice introduced** (in its code, tests, data changes, docs or behavior) **or that stands in the way of the story's or the epic's goal**: **fix now**, test-first, without asking the user.
+- **An older severity in `bugs.fix_now_severities`** (not introduced here, not blocking the goal): **file it for before release**. It's fixed before anything ships, through `build-epic`'s before-release work, not in this slice; mark its row "older" and its place "before release".
 - **Any other severity:** **file and leave**. Its ticket is where it goes; it isn't fixed in this slice.
 - **Skip** only what isn't a problem at all (a finding that's wrong, with why); log that too.
 
@@ -258,7 +259,7 @@ Rows that aren't findings (a test split, a question about scope) keep their own 
 
 **With `bugs.file_all: false`,** recommend one of: **fix now**, **ticket for later**, or **skip** (with why). **Recommend "fix now" only for two kinds of finding:** anything this slice introduced (in its code, tests, data changes, docs or behavior), and anything, introduced here or not, that stands in the way of the story's or the epic's goal (its acceptance criteria, a security or data-loss risk, or a problem the slice's own change exposes). Everything else, such as older bugs the review happened to read and minor polish, is "ticket for later" unless the user chooses otherwise. Mark each row "introduced here", "blocks the goal" or "older". For security findings, use the `triage-ticket` way of judging them.
 
-Either rule keeps the loop finite: without one, every review of new fixes finds something new, and each fix adds code for the next review to find.
+Either rule keeps the loop finite, because a slice fixes only what it introduced or what blocks the goal: without that limit, every review of new fixes finds something older, and each fix adds code for the next review to find.
 
 Then, with `planning.checkpoints: each`, wait for the user's decisions; with `log_and_review`, decide each row by the rule, log it and go on to step 4 ("Checkpoints: decide, log, review"), stopping only for a row that's a real stop. Show the user the rows as they're logged, in the log's columns (#, Story, Question, Options, Picked, Why, Outcome), so each decision's reason is in front of them (with `bugs.file_all`, **Why** starts with the severity, "Severity 2: a reload works around it"), and say where the log is.
 
@@ -284,8 +285,8 @@ New bugs go back to step 3 (with `bugs.file_all`, fixed now or left by their sev
 Loop through steps 2 to 5 until all of these are true:
 - `verify-slice-tests` shows every test automated, passing and done, or split with the user's approval, and every manual test done on a passing `manual run:` comment, except those whose description says `When: after release` ("Manual tests" in the tests adapter). For a slice with no tests because no suite can prove its work before release, every acceptance criterion is checked on its PR, with evidence.
 - A test created for an exploratory bug the user deferred may stay unmarked ("Mark a test automated"): it's automated with that bug's fix, not in this slice. List it in the slice-done comment's **Left open** table with the bug and where the bug went.
-- Every review finding is fixed, ticketed or skipped by the user (with `bugs.file_all`: filed, and fixed when its severity is in `bugs.fix_now_severities`).
-- Every exploratory bug is fixed or deferred by the user (with `bugs.file_all`: filed, and fixed when its severity is in `bugs.fix_now_severities`).
+- Every review finding is fixed, ticketed or skipped by the user (with `bugs.file_all`: filed, and fixed when step 3's rule says fix now).
+- Every exploratory bug is fixed or deferred by the user (with `bugs.file_all`: filed, and fixed when step 3's rule says fix now).
 - Every PR on the stack for this slice is pushed and its checks pass.
 - **Without stacking,** last: once everything else here holds, ask the user to merge the slice's PRs, naming each in Release order, and check each merged. The story moves to ready for release only after that ("Without stacking" in `roost-config`).
 - Every repo with `apply_gate` has its plan applied and recorded for its PR's current head (or, with `when: after_merge`, for the merged commit), with a fresh plan showing no changes ("The apply gate" in `roost-config`). A fix in step 4 or a Copilot fix that changes the plan after an apply sends that repo back to the apply checkpoint (step 1) for the new plan; an earlier apply doesn't count.

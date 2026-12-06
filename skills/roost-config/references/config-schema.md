@@ -134,7 +134,7 @@ The local environment the sessions run and test against. *Optional.* Leave it ou
 | Key | Meaning |
 |---|---|
 | `file_all` | *Optional.* `true` (the default): every finding becomes a bug ticket with its severity, under the epic and linked to the story, and the severities in `fix_now_severities` are fixed now without asking ("Severity" in `roost-config`). Each choice is logged as a decision. `false`: each skill's own rule applies: `run-slice` step 3's recommendation (fix what the slice introduced or what blocks the goal; ticket the rest), decided and logged or the user's with `planning.checkpoints: each`; `review-epic`'s findings, `run-bug`'s new problems and `release-qa`'s release blockers go to the user; and findings are filed only when they're ticketed. |
-| `fix_now_severities` | *Optional.* The severities fixed now, without asking, when `file_all` is on. Default `[0, 1, 2]`. The rest are filed and left. |
+| `fix_now_severities` | *Optional.* The severities fixed now, without asking, when `file_all` is on. Default `[0, 1, 2]`. Within a slice, only the ones the slice introduced or that block the goal; older ones are filed for before release. The rest are filed and left. |
 
 ## `deploy`
 
