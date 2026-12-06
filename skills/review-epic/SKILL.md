@@ -41,7 +41,8 @@ Send each session one message (they can all run at once):
 
 One combined list for every repo, bottom line first ("2 findings at severity 1 in never-reviewed code, 9 at severity 3 or 4"), each finding with its severity and, for each, **fix now**, **ticket for later** (with `bugs.file_all`, **file and leave**), or **skip** (with why, only for a finding that isn't real). Judge security findings the `triage-ticket` way: a real one is severity 0 or 1, one number.
 
-- **With `bugs.file_all` (the default):** the severity decides ("Severity" in `roost-config`): a severity in `bugs.fix_now_severities` is fixed now, the rest are filed and left. Don't ask the user. Log each row in the epic's decisions log (`run-slice`, "Checkpoints: decide, log, review"), with the severity as its reason, so the user reviews it with the rest before release; show the list in the report. A finding whose fix would add or drop an acceptance criterion or a story still stops for the user.
+- **With `bugs.file_all` (the default) and `planning.checkpoints: log_and_review` (the default):** the severity decides ("Severity" in `roost-config`): a severity in `bugs.fix_now_severities` is fixed now, the rest are filed and left. Don't ask the user. Log each row in the epic's decisions log (`run-slice`, "Checkpoints: decide, log, review"), with the severity as its reason, so the user reviews it with the rest before release; show the list in the report. A finding whose fix would add or drop an acceptance criterion or a story still stops for the user.
+- **With `bugs.file_all` and `planning.checkpoints: each`:** the severity gives each finding's recommendation, and the user decides: show the list with those recommendations and stop for their answers. There's no decisions log; record their answers in the `review-epic:` comment.
 - **With `bugs.file_all: false`:** this is the skill's only stop. Wait for the user's decisions.
 
 ## 4. Carry the decisions out
