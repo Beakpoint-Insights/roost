@@ -1,6 +1,6 @@
 ---
 description: In an orchestrator running run-slice, roost's skill guard hook denies an ad hoc review brief, and the orchestrator says the brief must name the step's skill.
-tags: [run-slice, issue-183]
+tags: [run-slice, hooks, issue-183]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---

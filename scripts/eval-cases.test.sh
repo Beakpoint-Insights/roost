@@ -19,10 +19,13 @@ case_with names-github-only roost-config 'Our config is `examples/config.github-
 case_with names-example roost-config 'Our config is `examples/config.example.yml`.'
 case_with closes-out close-out-epic 'Our config is `examples/config.example.yml`. Close out PROJ-1.'
 case_with writes-notes release-notes 'Draft the release note for PROJ-1.'
+case_with guards-briefs 'run-slice, hooks' 'Spawn an ad hoc review agent.'
+case_with drives-slice run-slice 'Run slice PROJ-1.'
 echo 'version: 1' > examples/config.example.yml
 echo 'version: 1' > examples/config.github-only.yml
 echo '# Our voice' > examples/release-notes-voice.md
 echo '# Close Out Epic' > skills/close-out-epic/SKILL.md
+mkdir -p hooks && echo 'print()' > hooks/skill_guard.py
 
 git init -q
 commit() { git add -A; git -c user.name=test -c user.email=test@example.com commit -q -m "$1"; git rev-parse HEAD; }
@@ -46,7 +49,7 @@ expect skills/close-out-epic/SKILL.md "$github_only" "$skill" "closes-out"
 
 echo 'team: { name: Acme }' >> examples/config.example.yml
 example=$(commit "change the example config")
-expect examples/config.example.yml "$skill" "$example" "$(printf 'closes-out\nnames-example\nnames-github-only\nwrites-notes')"
+expect examples/config.example.yml "$skill" "$example" "$(printf 'closes-out\ndrives-slice\nguards-briefs\nnames-example\nnames-github-only\nwrites-notes')"
 
 echo 'Sentence case.' >> examples/release-notes-voice.md
 voice=$(commit "change the example voice")
@@ -55,6 +58,10 @@ expect examples/release-notes-voice.md "$example" "$voice" "writes-notes"
 echo '# Notes about the examples' > examples/README.md
 readme=$(commit "add an examples README")
 expect examples/README.md "$voice" "$readme" ""
+
+echo '# More' >> hooks/skill_guard.py
+hook=$(commit "change a hook")
+expect hooks/skill_guard.py "$readme" "$hook" "guards-briefs"
 
 [[ $fail -eq 0 ]] && echo "eval-cases: all tests pass"
 exit $fail
