@@ -60,7 +60,7 @@ Between slices, with `fresh_per_slice`, never carry a session on: `run-slice` st
 
 Before QA, if `deploy.migrations_run_on_deploy` is false, check the epic's deploy ticket lists every migration on the stacks, with pre-deploy sub-tasks for staging and production (`stacked-prs`). Add whatever is missing.
 
-After the last slice, `slice-handoff` runs with no next slice, so everything it sorts is "before release" or "later".
+After the last slice, `slice-handoff` runs with no next slice, so everything it sorts is "before release" or "later". With `fresh_per_slice`, `run-slice` then stops the last slice's sessions, before any of the work below and before `release-qa`.
 
 Manual tests with `When: after release` don't hold up the release call; list them in the final report with the user as their owner.
 
