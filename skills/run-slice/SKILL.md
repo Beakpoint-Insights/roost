@@ -169,7 +169,7 @@ If a send comes back held or refused (a `[Cross-session delivery notice]`), tell
 1. Assign STORY to the person running this session (see "Who am I" in the tracker adapter), move it to `tracker.statuses.in_progress`, and record the slice's start time in the state file. Do the same for every bug or task when its fix starts in step 4.
 2. Read STORY's comments. Find each repo's kickoff comment, titled with its `kickoff_title`. Their "Order" lines say which goes first; normally the `repos` order.
 3. For each repo with a kickoff, in order:
-   1. **Send the kickoff** comment to that repo's session, word for word, plus the report request. With `fresh_per_slice`, that's starting the repo's session for this slice with the kickoff as its brief (step 0). To a repo with a `contract`, add these notes:
+   1. **Send the kickoff** comment to that repo's session, word for word, plus the report request. With `fresh_per_slice`, start the repo's session for this slice first, and send the kickoff, as the brief, by `SendMessage` only once its check passes (step 0, items 2 and 3). To a repo with a `contract`, add these notes:
       - `<repo.contract>`
       - tag e2e scenarios for the local stack's real flag state (`stack.flag_state`), whatever the kickoff text says;
       - `<stack.how>`
