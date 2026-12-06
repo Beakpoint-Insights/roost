@@ -120,7 +120,7 @@ With `false`, bare keys are allowed.
 
 ### Severity
 
-The skills that find problems (`run-slice`, `build-epic`, `review-epic`, `release-qa`, `bug-bash`, `run-bug`) apply this; to decide a checkpoint's findings, use the skill that runs the checkpoint, with this section as its rule. Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets one severity on this scale: a single number with its one-line reason, not a range or "at least". Pick the most likely; it can change when the fixing session learns more. The labels and definitions are the ones teams use in their trackers:
+This section states the rule; the skill running the work applies it: `run-slice` in a slice, `build-epic`, `review-epic`, `release-qa`, `bug-bash` or `run-bug`. A question about what to do with findings mid-slice is `run-slice`'s: load it and decide there, not from this section alone. Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets one severity on this scale: a single number with its one-line reason, not a range or "at least". Pick the most likely; it can change when the fixing session learns more. The labels and definitions are the ones teams use in their trackers:
 
 | Severity | Label | Means |
 |---|---|---|
