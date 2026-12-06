@@ -357,7 +357,7 @@ The slice's budget is {BUDGET} hours. First work out the time used so far, from 
 
 Check the evidence first: what woke you (the watcher's line, its expiry, a report or an idle notice), each session's transcript tail and last-activity time ({SESSIONS}; find a transcript by its session id in any ~/.claude/projects/*/ folder, since a session in a worktree keeps it under the worktree's folder), new commits on the slice's branches, each PR's checks and mergeStateStatus, open review threads, whether every stack.services URL answers, the stack's telemetry if the roost config has stack.telemetry, and any reports or idle notices received. Never report "working" without that check.
 
-If a session is stuck with one obvious next step (its branch needs a rebase onto one that moved, or it went idle without its report), take it now without asking the user: send that session the one instruction, and say in the update what you sent. Anything that needs a choice goes in the update instead.
+If a session is stuck with one obvious next step (its PR conflicts with a branch that moved, so its branch needs a rebase; or it went idle without its report), take it now, before you write the update: send that session the one instruction, without asking the user and without holding it for more checks, and say in the update, in one line, what you sent, for example "Asked the Web session to rebase PROJ-2789-frontend onto PROJ-2789-backend and resolve #613's conflicts." Anything that needs a choice goes in the update instead.
 
 Then write exactly one of these three updates. Choose in this order: YOUR TURN if anything needs the user (new, or still unresolved from an earlier update); otherwise STALLED if work is stalled; otherwise moving.
 
