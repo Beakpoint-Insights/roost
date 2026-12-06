@@ -164,7 +164,7 @@ EOF
 )"
 ```
 
-3. **Check it, then send the brief.** `ListAgents` shows it as `bg` within a minute, and its reply comes in within 5 minutes. No reply by then is a blocker (it's usually waiting on a permission prompt): put it in the 🙋 **Your turn** block with `claude attach <id>`, and send nothing until it replies. Check its roost as `reuse` does (item 5 below). Only then send the slice's whole brief with `SendMessage`, self-contained:
+3. **Check it, then send the brief.** `ListAgents` shows it as `bg` within a minute, and its reply comes in within 5 minutes. No reply by then is a blocker (it's usually waiting on a permission prompt): put it in the status table's 🙋 **You** row with `claude attach <id>` ("The status table" in `roost-config`), and send nothing until it replies. Check its roost as `reuse` does (item 5 below). Only then send the slice's whole brief with `SendMessage`, self-contained:
    - first line "run-slice: `<kickoff_title>` for STORY";
    - the repo's kickoff comment, word for word, with the notes step 1 adds;
    - the epic's **Carry-over** comment, word for word (leave it out when the epic has none yet, as for the first slice);
@@ -173,7 +173,7 @@ EOF
 
    Then wait for its report.
 4. **When it can't start,** it's a blocker. That's when the command prints "Workspace not trusted", when this Claude Code has no `--bg`, or when the session doesn't show in `ListAgents` within a minute. Stop, and tell the user the exact command and where to run it: for an untrusted workspace, "run `claude` in `<repo directory>` once and accept the trust prompt"; otherwise, "open a session in `<repo directory>` with `claude --name "<STORY> <repo.session>"`". Then say what you'll do once it's done, as a statement: "Once it's trusted, I'll start the PROJ-2789 API session there and send it the backend kickoff." Never work around the trust prompt (no `--dangerously-skip-permissions`), never send the kickoff to another session (an older slice's, the user's own, or another repo's), and don't start the next repo's kickoff as if this one were done.
-5. **A session blocked on a permission prompt** waits for the user. Put it in the 🙋 **Your turn** block: "**Answer the permission prompt in the PROJ-2789 API session:** `claude attach <id>`."
+5. **A session blocked on a permission prompt** waits for the user. Put it in the status table's 🙋 **You** row: "**Answer the permission prompt in the PROJ-2789 API session:** `claude attach <id>`."
 6. **Retire them** once the slice is done and `slice-handoff` has confirmed the next kickoffs are current (step 6), or, for the last slice (no next one), once `slice-handoff` has finished and before `build-epic` starts its before-release work: `claude stop <id>` for each session this run started for the finished slice, by the ids in the state file. `stop` keeps the conversation (`claude attach <id>` reopens it). Never stop a session you didn't start: the user's own sessions, and other runs', stay as they are.
 
 ### With `planning.sessions: reuse`
@@ -238,7 +238,7 @@ If a story has no kickoff for a repo, skip that repo. If a session reports **blo
 Send these, then wait for every report:
 
 - **The session of the repo that holds the e2e suite** (the one with `e2e` in the config), or, when the config has none, the session of the repo that owns STORY's work: "Use the verify-slice-tests skill for STORY. Don't carry out any split until the orchestrator tells you the decision." Skip this when STORY has no linked tests (retired ones don't count) because no suite can prove its work before release (a docs slice, for example). Instead, ask that repo's session to check each of STORY's acceptance criteria against its PR (the build and the preview), one row per criterion with its evidence.
-- **Manual tests** of STORY's ("Manual tests" in the tests adapter), once the work they check is in place: send each to the session of the repo that owns that work, with the test's description, to run what it can read-only and record the run as the tests adapter says. It runs nothing that changes a shared or production resource, and nothing in `deploy.runbooks.never_run_against`: those steps go to the user as 🙋 **Your turn** actions, and the session records the run from the user's answer. Skip tests with `When: after release`.
+- **Manual tests** of STORY's ("Manual tests" in the tests adapter), once the work they check is in place: send each to the session of the repo that owns that work, with the test's description, to run what it can read-only and record the run as the tests adapter says. It runs nothing that changes a shared or production resource, and nothing in `deploy.runbooks.never_run_against`: those steps go to the user as actions in the status table's 🙋 **You** row, and the session records the run from the user's answer. Skip tests with `When: after release`.
 - **Every session the slice touched,** once per story, never per task, when the slice is built: "Run `/code-review <effort>` on every change in this stack compared with `main` (the whole slice's diff), with a focus on `<the repo's review_focus, or planning.review_focus>`. Flag new hand-written tooling that duplicates an established tool, as a finding. Report the findings and the head commit you reviewed; don't fix anything yet." `<effort>` is `medium` for a small slice (a budget of a day, 8 hours, or less) and `high` for any other. To the session of a repo with `apply_gate`, add: "Review the posted plan too, not only the code: anything destroyed or replaced, public exposure, and permissions wider than the change needs."
 
   This is the slice's one code review. Record in the state file and in the `run-slice checkpoint:` comment (step 3) each PR's head commit it reviewed (from the session's report) and the files it covered, from the same range the review used: `gh api --paginate repos/<repo.github>/compare/main...<reviewed sha> --jq '.files[].filename'`. Not `gh pr diff`, which lists the PR's current head (a fix pushed during the review would count as reviewed) and, on a stack, compares with the branch below. Step 4 checks the fixes against these files.
@@ -359,31 +359,37 @@ Check the evidence first: what woke you (the watcher's line, its expiry, a repor
 
 If a session is stuck with one obvious next step (its PR is DIRTY, so its branch needs a rebase onto its base; or it went idle without its report), take it now, before you write the update: send that session the one instruction, without asking the user and without holding it for more checks, and say in the update, in one line, what you sent, for example "Asked the Web session to rebase PROJ-2789-frontend onto its base and resolve #613's conflicts." Anything that needs a choice goes in the update instead.
 
-Then write exactly one of these three updates. Choose in this order: YOUR TURN if anything needs the user (new, or still unresolved from an earlier update); otherwise STALLED if work is stalled; otherwise moving.
+Then write exactly one of these three updates. Choose in this order: YOUR TURN if anything needs the user (new, or still unresolved from an earlier update); otherwise STALLED if work is stalled; otherwise moving. Each is its heading, then directly under it the status table from the roost-config skill's "The status table": an empty header row, then these four rows, always in this order:
 
-1. Nothing needs the user. A level-4 heading, then ONE plain line. No bold, no tables, no bullets.
+   | | |
+   |---|---|
+   | ✅ **Done** | What finished since the last update, or "Nothing new" |
+   | 🔄 **Now** | What's running, and who's running it |
+   | ⏭️ **Next** | What happens next, each step with who does it ("I", a named session, or "you"), and when the user will hear |
+   | 🙋 **You** | **Nothing to do right now.** Or a numbered list of actions, each bolded, saying exactly what and where |
+
+1. Nothing needs the user:
 
    #### 🟢 HH:MM · {STORY} · moving
-   One plain sentence on what changed, for example "#603 CI 8/11 · 2 Copilot threads being fixed."
+   Then the table, its You row "**Nothing to do right now.**"
 
-2. Something needs the user (a decision, a sign-in, a credential, a production query or change). Start with a level-2 heading, put the actions first as a numbered list, then at most two lines of context. Also send a PushNotification whose single line starts with the action.
+2. Something needs the user (a decision, a sign-in, a credential, a production query or change). Its actions go in the You row as a numbered list, each bolded, saying exactly what and where, for example `! aws sso login --profile X`. Also send a PushNotification whose single line starts with the first action.
 
    ## 🙋 YOUR TURN · HH:MM · {STORY}
-   1. **The action, bolded.** Exactly what to do and where, for example `! aws sso login --profile X`.
-   2. ...
-   One or two plain lines of context: why the action is needed and what's waiting on it. Nothing else; status details (checks, commits, other PRs) go in the log line.
-   For example: "The API session can't run its tests until you sign in. The UI session is waiting on it."
+   Then the table. Now says what's waiting on the user, and Next what happens once they've done it.
 
-   Use this heading for nothing else. While anything in it is unresolved, repeat this block in every update, showing only what's still open.
+   Use this heading for nothing else. While anything in it is unresolved, repeat it in every update, showing only what's still open.
 
-3. Stalled: no session activity and no commits for 15+ minutes while work is outstanding. Start with:
+3. Stalled: no session activity and no commits for 15+ minutes while work is outstanding.
 
    ## ⚠️ STALLED · HH:MM · {STORY}
-   Who stalled, since when, the evidence (last transcript activity time, last commit), and the obvious next step you took, if any.
+   Then the table. Now says who stalled, since when, and the evidence (last transcript activity time, last commit); Next says the obvious next step you took, if any, and what happens after it.
 
 Rules for all three:
 - The update is the whole reply: nothing before or after it, and no explaining what you left out.
-- Lead with the answer; one line per fact; plain words, no jargon.
+- One short line per cell; plain words, no jargon. Status details that don't fit (each check, each commit) go in the log line.
+- Every Next step names who does it: "I", a named session, or "you". Never "we".
+- "Nothing to do right now" appears only in the You row, nowhere else in the update.
 - Name every ticket by its key and its summary, "PROJ-2789 (API keys page)", never the bare key, unless the roost config sets tickets.name_with_summary to false.
 - Every heading carries the current time (HH:MM, local) and {STORY}: first in the moving heading, right after the label in the other two.
 - Don't paste earlier updates under the new one; the log file keeps the history.
@@ -398,28 +404,41 @@ Nothing needs the user:
 
 ```markdown
 #### 🟢 13:05 · PROJ-2789 · moving
-#603 CI 8/11 · 2 Copilot threads being fixed.
+| | |
+|---|---|
+| ✅ **Done** | The API session pushed a fix for one Copilot thread on #603 |
+| 🔄 **Now** | The API session: fixing the other Copilot thread; #603 CI 8/11, passing so far. The UI session: writing the create-dialog tests |
+| ⏭️ **Next** | 1. The API session pushes its last fix. 2. I check #603's review threads and CI once they're done, and you hear from me then |
+| 🙋 **You** | **Nothing to do right now.** |
 ```
 
 Something needs the user (and a PushNotification: "Run aws sso login --profile beakpoint-dev in the API session"):
 
 ```markdown
 ## 🙋 YOUR TURN · 14:10 · PROJ-2789
-1. **Sign in to AWS in the API session.** In its terminal, run `! aws sso login --profile beakpoint-dev`.
-2. **Approve the workflow run on #604.** Open the PR's Checks tab and choose "Approve and run".
-The API session is blocked on the expired AWS session; the UI session is waiting on its endpoint.
+| | |
+|---|---|
+| ✅ **Done** | #603's checks passed, 11 of 11 |
+| 🔄 **Now** | The API session: blocked, its AWS session expired. The UI session: waiting on the API session's endpoint |
+| ⏭️ **Next** | 1. Once you've signed in, the API session runs the pricing import tests. 2. I report when they finish |
+| 🙋 **You** | 1. **Sign in to AWS in the API session.** In its terminal, run `! aws sso login --profile beakpoint-dev`. 2. **Approve the workflow run on #604.** Open the PR's Checks tab and choose "Approve and run". |
 ```
 
 Stalled:
 
 ```markdown
 ## ⚠️ STALLED · 13:40 · PROJ-2789
-The UI session, since 13:20: its transcript was last active at 13:19 and its last commit (a1b2c3d, "test: create dialog") was at 13:12. The frontend kickoff for PROJ-2789 is still outstanding.
+| | |
+|---|---|
+| ✅ **Done** | Nothing new |
+| 🔄 **Now** | Nothing: the UI session stalled at 13:20. Its transcript was last active at 13:19, its last commit (a1b2c3d, "test: create dialog") at 13:12 |
+| ⏭️ **Next** | 1. I asked the UI session for its report. 2. You hear from me when it answers, or at the next heartbeat |
+| 🙋 **You** | **Nothing to do right now.** |
 ```
 
 ## Report to the user
 
-Anything the user must do goes first, in its own block headed 🙋 **Your turn**: one line per action, saying exactly what and where (for a background session waiting on a permission prompt, `claude attach <id>`). When this run can't reach the tracker, GitHub or the sessions, or can't run a command or a tool a step needs (arming the watcher, say), say so once, in one line, at the end, and still give each row's decision, and each step you take, as what you do and what carrying it out involves; don't lead with what didn't happen, and don't list the decisions again as things that didn't happen ("filed nothing, logged nothing", "none of this is armed"), which reads as if they weren't decided. When the user has told you what this run can't do, they know: don't say it back to them at all. Leave the block out when there's nothing; never write "nothing needed". Don't hand the user anything you can do yourself (attaching files to the tracker, retitling a PR, checking a setting through a connected tool); only sign-ins, `vcs.signing_blocker` and decisions are theirs. Then lead with where the slice is ("PROJ-2788 (API key on Get started): backend done, frontend running"), then a short table of what each session last reported. Keep a running status table during the run, one column per session:
+Every reply opens with the status table ("The status table" in `roost-config`): its 🙋 **You** row holds anything the user must do, or says **Nothing to do right now.**; every ⏭️ **Next** step names who does it. When this run can't reach the tracker, GitHub or the sessions, or can't run a command or a tool a step needs (arming the watcher, say), say so once, in one line, at the end, and still give each row's decision, and each step you take, as what you do and what carrying it out involves; don't lead with what didn't happen, and don't list the decisions again as things that didn't happen ("filed nothing, logged nothing", "none of this is armed"), which reads as if they weren't decided. When the user has told you what this run can't do, they know: don't say it back to them at all. Below the table, lead with where the slice is ("PROJ-2788 (API key on Get started): backend done, frontend running"), then a short table of what each session last reported. Keep a running status table during the run, one column per session:
 
 | Step | API session | UI session |
 |---|---|---|

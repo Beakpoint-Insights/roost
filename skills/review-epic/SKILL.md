@@ -54,4 +54,4 @@ One combined list for every repo, bottom line first ("2 findings at severity 1 i
 
 ## Report
 
-Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2306 (Self-serve API keys) reviewed: 14 findings filed, 3 fixed (severity 0 to 2), 9 left (severity 3 or 4), 2 skipped as not real; PRs never reviewed before: 7." Then the findings table with each severity, decision and outcome, each ticket named with its summary.
+Open with the status table ("The status table" in `roost-config`): anything the user must do goes in its 🙋 **You** row, which otherwise says **Nothing to do right now.** Then, below it, one line: "PROJ-2306 (Self-serve API keys) reviewed: 14 findings filed, 3 fixed (severity 0 to 2), 9 left (severity 3 or 4), 2 skipped as not real; PRs never reviewed before: 7." Then the findings table with each severity, decision and outcome, each ticket named with its summary.

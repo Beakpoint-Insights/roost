@@ -77,7 +77,7 @@ After the last slice, `slice-handoff` runs with no next slice, so everything it 
 
 Manual tests with `When: after release` don't hold up the release call; list them in the final report with the user as their owner.
 
-Person-owned tasks (labelled `tracker.person_task_label`) are never sent to a session. Those whose "When" is before release go in a 🙋 **Your turn** block for their owner, and the release call waits for them; those after release are listed in the final report.
+Person-owned tasks (labelled `tracker.person_task_label`) are never sent to a session. Those whose "When" is before release go in the status table's 🙋 **You** row for their owner, and the release call waits for them; those after release are listed in the final report.
 
 1. Send each "before release" item to the session that owns its code, by kind:
    - **A Bug:** `bug-bash` in that session.
@@ -110,6 +110,6 @@ Use `run-slice`'s progress updates: its watcher and heartbeat, its three formats
 
 ## Report to the user
 
-Lead with where the epic is ("PROJ-2306 (Self-serve API keys): slices 1 to 3 done, PROJ-2789 (API keys page) frontend running"), then a 🙋 **Your turn** block if there's anything to do, then the epic Status table.
+Open with the status table ("The status table" in `roost-config`): anything the user must do goes in its 🙋 **You** row, which otherwise says **Nothing to do right now.** Below it, lead with where the epic is ("PROJ-2306 (Self-serve API keys): slices 1 to 3 done, PROJ-2789 (API keys page) frontend running"), then the epic Status table.
 
 Every ticket in a report is named with its summary ("Naming tickets" in `roost-config`). At the end: the release call, every PR in Release order with its checks, the tests and their status, the person-owned tasks and manual tests (`When: after release`) still to do after release (with their owners), and what was deferred, taken from the epic's **Close-out** comment (`close-out-epic` clears the Carry-over comment).

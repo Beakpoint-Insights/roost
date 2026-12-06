@@ -81,7 +81,7 @@ With `fresh_per_slice`, stop each session you started once every bug sent to it 
 
 ## Report to the user
 
-Anything the user must do first, in a 🙋 **Your turn** block (leave it out when there's nothing). Then one line: "PROJ-2822 (Spans without attributes crash the exporter) fixed on the PROJ-2306 (Self-serve API keys) stack (#580), Ready for Release." Then one row per bug, each ticket named with its summary ("Naming tickets" in `roost-config`):
+Open with the status table ("The status table" in `roost-config`): anything the user must do goes in its 🙋 **You** row, which otherwise says **Nothing to do right now.** Then, below it, one line: "PROJ-2822 (Spans without attributes crash the exporter) fixed on the PROJ-2306 (Self-serve API keys) stack (#580), Ready for Release." Then one row per bug, each ticket named with its summary ("Naming tickets" in `roost-config`):
 
 | Bug | Severity | Where | PR | Test | Status |
 |---|---|---|---|---|---|
