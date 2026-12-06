@@ -140,7 +140,7 @@ roost doesn't merge or deploy for you, but it runs the rollout with you. Ask "le
 The skills start work without asking and stop only for your decisions:
 
 - answering `shape-epic`'s questions and approving the tech lead's plan;
-- the decisions log, once before release QA (or each slice's checkpoint and each handoff's sorting, with `planning.checkpoints: each`), and anything that changes scope or spends money;
+- the decisions log, before release QA and, for rows added after, before the release call (or each slice's checkpoint and each handoff's sorting, with `planning.checkpoints: each`), and anything that changes scope or spends money;
 - the `close-out-epic` places;
 - each command of the rollout, which you run yourself, and each stage's gate;
 - anything only you can do, such as unlocking commit signing or answering a permission prompt in one of the sessions. Those are listed first, under 🙋 **Your turn**.

@@ -33,7 +33,7 @@ flowchart TD
   D -->|yes| H[slice-handoff, then retire the slice's sessions]
   H --> K
   R & F & E -.-> L[(Decisions log<br/>state file + epic comment)]
-  L --> V[User reviews the log before release QA]
+  L --> V[User reviews the log before release QA,<br/>and later rows before the release call]
   W[Watcher script via Monitor] -.wakes on change or stall.-> B
 ```
 
@@ -59,8 +59,10 @@ bugs:
 
 ### 1. A fresh session per slice, started by the orchestrator with `claude --bg` (#155)
 
-- **Chosen:** at the start of each slice, the orchestrator starts one background session per repo the slice touches, in that repo's directory: `claude --bg --name "<KEY> <repo.session>" [--plugin-dir <checkout>] "<kickoff message>"`. The name carries the story key, so `ListAgents`, `claude agents` and the user's IDE all show which slice it's for. `--plugin-dir` is passed when the orchestrator itself runs a checkout, so the new session runs the same roost (step 0's check still runs). The kickoff message is the slice's whole brief: the kickoff comment, the epic's Carry-over comment and the branch, with the report request, as today.
-- **Retiring:** once `slice-handoff` has run and the next kickoffs are current, the orchestrator runs `claude stop <id>` on the sessions it started for the finished slice. `stop` keeps the conversation (`claude attach` or `claude --resume` reopens it). The orchestrator never stops a session it didn't start: the state file records the ids it started.
+- **Chosen:** when a repo's kickoff is next, the orchestrator starts one background session for it, in that repo's directory, with a short check as its first message and no work: `cd -- '<repo directory>' && claude --bg --name "<KEY> <repo.session>" [--plugin-dir <checkout>] "$(cat <<'EOF' … EOF)"`. The message goes through a quoted heredoc and the directory in single quotes, so nothing in either is run or expanded by the shell. The name carries the story key, so `ListAgents`, `claude agents` and the user's IDE all show which slice it's for. `--plugin-dir` is passed when the orchestrator itself runs a checkout, so the new session runs the same roost.
+- **Check, then send:** the session replies by `SendMessage` with its directory, whether it's busy, and which roost it runs. Only once that check passes does the orchestrator send the slice's whole brief by `SendMessage`: the kickoff comment, the epic's Carry-over comment and the branch, with the report request. No reply within 5 minutes is a blocker (usually a permission prompt), and nothing is sent until it replies.
+- **The same sessions elsewhere:** build-epic starts `<EPIC> <repo.session>` sessions the same way for planning and the before-release work, run-bug starts `<BUG> <repo.session>` ones for a fix, and review-epic run on its own starts and stops its own.
+- **Retiring:** once `slice-handoff` has run and the next kickoffs are current (or, for the last slice, once it has finished), the orchestrator runs `claude stop <id>` on the sessions it started for the finished slice, by the ids its state file records. `stop` keeps the conversation (`claude attach` or `claude --resume` reopens it). The orchestrator never stops a session it didn't start: the state file records the ids it started.
 - **Checked on 2026-12-05 (Claude Code 2.1.337):** a session started with `claude --bg --name "roost-160 bg probe"` in this repo appeared in `ListAgents` as `bg`, received a `SendMessage`, replied with `SendMessage`, and was retired with `claude stop` and `claude rm`.
 - **Within a slice,** fix rounds and exploratory testing go to the same session. Only a new slice starts fresh.
 - **When it can't start one** (the directory isn't a trusted workspace, an older Claude Code with no `--bg`, or the session doesn't appear in `ListAgents` within a minute), it's a blocker: the orchestrator tells the user the exact `claude --name ...` command to run in that repo and waits, as step 0 does today.
@@ -73,7 +75,7 @@ bugs:
 - **Chosen:** with `planning.checkpoints: log_and_review` (the default), run-slice's checkpoints (step 3's review list, step 5's exploratory bugs) and the "start the next slice?" question no longer stop. The orchestrator takes the skill's own recommendation for each row and carries on.
 - **The log:** every decision goes into `<team.state_dir>/<EPIC>-decisions.md` (or `<STORY>-decisions.md` when run-slice runs alone), and into one **Decisions** comment on the epic, edited in place, so a session on another machine can read it. One table: **#**, **Story**, **Question**, **Options**, **Picked**, **Why**, **Outcome** (commit, ticket or reason), **Reviewed** (blank until the user reviews it). The `run-slice checkpoint:` comment on the story still records the slice's rows, so `slice-handoff` and Status read the same thing they do now.
 - **Real stops stay:** the plan approval; the apply checkpoint for a repo with `apply_gate` (it changes real infrastructure); anything that changes product scope (dropping or adding an acceptance criterion or a story) or spends money; blockers only the user can clear (signing, sign-ins, permission prompts); and close-out.
-- **The review:** build-epic shows the decisions table before release QA, as one checkpoint. A row the user reverses becomes a "fix now" item for the session that owns it, fixed before release. When run-slice runs alone, the review is at the end of the slice, in the same message as `slice-handoff`'s sorting table.
+- **The review:** build-epic shows the decisions table before release QA, as one checkpoint, and the rows added after it (QA's bugs and their fixes) in a short second review before the release call. A row the user reverses becomes a "fix now" item for the session that owns it, fixed before release. When run-slice runs alone, the review is at the end of the slice, in the same message as `slice-handoff`'s sorting table.
 - **Considered:** reviewing decisions at close-out instead. Rejected: by close-out, the release QA has already run against code that a reversal may change.
 - `planning.checkpoints: each` keeps today's stops.
 
@@ -90,15 +92,16 @@ bugs:
   | 3 | `severity:3-low` | Small annoyance, UI/UX glitch, or minor error with little impact on core usage. |
   | 4 | `severity:4-trivial` | Typos, misaligned text, or visual styling issues that do not affect functionality. |
 
-  A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is at least severity 1 when it's real.
+  Every finding gets one severity, a single number with its one-line reason. A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is severity 0 or 1 when it's real, never lower; the fixing session's test, written first, confirms it.
 
-  With `bugs.file_all: true`, every finding becomes a bug ticket with its severity, under the epic, linked to the story. The tracker adapters get a "Severity" row: on GitHub, the label above (a team's existing `severity:<n>-*` label is used when there is one; a missing one is created with the description above); on Jira, the same labels. Severities in `bugs.fix_now_severities` are fixed now, without asking; the rest are filed and left. These are logged in the decisions table (decision 2) like every other decision.
+  With `bugs.file_all: true`, every finding becomes a bug ticket with its severity, under the epic, linked to the story. The tracker adapters get a "Severity" row: on GitHub, the label above (a team's existing `severity:<n>-*` label is used when there is one; a missing one is created with the description above); on Jira, the same labels. Severities in `bugs.fix_now_severities` are fixed now, without asking, with one limit: inside a slice (run-slice) or a bug fix (bug-bash, run-bug), that's only a finding the work introduced or one that blocks its goal. An older one is filed for before release and fixed in build-epic's before-release work, so a fix loop ends; review-epic and release-qa, which run before release, fix every one now. The rest are filed and left. These are logged in the decisions table (decision 2) like every other decision; with `planning.checkpoints: each`, the severity is the recommendation and the user decides.
 - **Who applies it:** run-slice, review-epic, release-qa, bug-bash and run-bug.
 - **Checked by evals:** a grader that fails any output naming a ticket by its bare number.
 
 ### 4. A time budget, and a cut instead of a trim (#153)
 
-- **The budget** is in hours, stated at kickoff in the state file and on the story's kickoff comment. It comes from the epic's size call (decision 6). Until #151 lands, or when there's no size call, the orchestrator estimates it from the story and says so.
+- **The budget** is in hours, stated at kickoff: the orchestrator records it in the state file and posts it on the story as one `budget:` line ("budget: 4 hours, from the epic's size call" or "budget: 4 hours, estimated from the story"), which a resume reads back. It comes from the epic's `size:` comment (decision 6): the story's own line on the full path, or the whole budget on the fast path. Without a size call, the orchestrator estimates it from the story and says so.
+- **Checked at every wake:** the progress update prompt carries the budget and works out the time used, leaving out the time stopped for the user. With no slice in progress (build-epic's before-release work, run-bug), the budget is left empty and nothing is cut.
 - **At 2x the budget,** the orchestrator cuts: what meets the story's acceptance criteria ships; everything else becomes a ticket with a severity (decision 3), and the cut goes in the decisions log. Dropping an acceptance criterion is a scope change, so that's a real stop (decision 2).
 - **"This is taking too long"** (or words to that effect) from the user is the same cut, in the same turn. Not a trim.
 - **Review effort follows size:** a small slice gets `/code-review` at medium effort, once per story (never per task); others at high effort (decision 5).
