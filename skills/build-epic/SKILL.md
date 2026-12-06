@@ -104,7 +104,7 @@ Shipping (merging the stacks in Release order and deploying) isn't part of this 
 
 ## Progress updates
 
-Use `run-slice`'s progress updates: its three formats and its update prompt, word for word, with one log for the epic (`{LOG}` is EPIC, so `<team.state_dir>/EPIC-updates.md`). Each update names the story it's about: `{STORY}` is the story in progress, in the update's heading and its log line.
+Use `run-slice`'s progress updates: its watcher and heartbeat, its three formats and its update prompt, word for word, with one log for the epic (`{LOG}` is EPIC, so `<team.state_dir>/EPIC-updates.md`). Each update names the story it's about: `{STORY}` is the story in progress, in the update's heading and its log line, and `{BUDGET}` is that story's budget. The watcher watches the sessions, branches and PRs you sent work to for the story in progress, or for the before-release work.
 
 ## Report to the user
 
