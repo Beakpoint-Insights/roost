@@ -154,6 +154,25 @@ class Checks(unittest.TestCase):
         self.assertEqual(w.poll(at("14:26")), [
             "14:26 checks done: PR #603 (acme/acme-api) at b7c8d9e: 4 passed, 1 skipped; mergeStateStatus CLEAN"])
 
+    def test_a_rerun_on_the_same_commit_is_reported(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-done.json"})
+        w = watcher(runner, prs=["603"])
+        self.assertEqual(w.poll(at("14:10")), [])
+        runner.prs[("acme/acme-api", 603)] = "pr-603-rerun-running.json"
+        self.assertEqual(w.poll(at("14:20")), [])
+        runner.prs[("acme/acme-api", 603)] = "pr-603-rerun.json"
+        self.assertEqual(w.poll(at("14:24")), [
+            "14:24 checks done: PR #603 (acme/acme-api) at a1b2c3d: 4 passed, 1 skipped; mergeStateStatus CLEAN"])
+        self.assertEqual(w.poll(at("14:26")), [])
+
+    def test_a_rerun_seen_only_when_finished_is_reported(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-done.json"})
+        w = watcher(runner, prs=["603"])
+        w.poll(at("14:10"))
+        runner.prs[("acme/acme-api", 603)] = "pr-603-rerun.json"
+        self.assertEqual(w.poll(at("14:24")), [
+            "14:24 checks done: PR #603 (acme/acme-api) at a1b2c3d: 4 passed, 1 skipped; mergeStateStatus CLEAN"])
+
     def test_one_gh_call_per_pr_per_poll(self):
         runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
         w = watcher(runner, branches=["PROJ-2789-backend"], prs=["603"])

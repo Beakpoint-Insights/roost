@@ -128,7 +128,7 @@ class Watcher:
         self.idle_since = {}      # session name -> when it went quiet
         self.heads = {}           # (repo, branch) -> (sha, commit time); None if not pushed
         self.pr_state = {}        # (repo, number) -> its last answer, trimmed
-        self.checks_done = set()  # (repo, number, sha) whose final checks are known
+        self.checks_done = set()  # (repo, number, sha, check runs) whose final results are known
         self.errors = set()
         self.paused_until = 0
         self.stall_reported = None
@@ -258,14 +258,22 @@ class Watcher:
         self.pr_state[(repo, number)] = {"branch": branch, "merge": pr.get("mergeStateStatus") or "UNKNOWN",
                                          "sha": sha, "names": names}
         self._moved((repo, branch), (sha, when), lines, ", PR #%d" % number)
-        if checks and all(self._final(c) for c in checks) and (repo, number, sha) not in self.checks_done \
+        # Keyed by each check run, not by the commit, so a re-run's result on
+        # the same commit is reported too.
+        runs = (repo, number, sha, tuple(sorted(self._run_key(c) for c in checks)))
+        if checks and all(self._final(c) for c in checks) and runs not in self.checks_done \
                 and (first or steady):
-            self.checks_done.add((repo, number, sha))
+            self.checks_done.add(runs)
             if not first:
                 lines.append("checks done: PR #%d (%s) at %s: %s; mergeStateStatus %s"
                              % (number, repo, sha[:7], self._summary(checks),
                                 self.pr_state[(repo, number)]["merge"]))
         return branch
+
+    @classmethod
+    def _run_key(cls, check):
+        return (cls._name(check), check.get("startedAt") or "", check.get("completedAt") or "",
+                check.get("conclusion") or check.get("state") or "")
 
     @staticmethod
     def _name(check):
