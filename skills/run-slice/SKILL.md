@@ -125,7 +125,7 @@ Each slice gets its own sessions, one per repo the story touches, started by you
    Add `--plugin-dir <checkout>` when you run a checkout, so the new session runs the same roost. Anything you pass on the command line goes through a quoted heredoc (`<<'EOF'`), never straight into a double-quoted argument, so backticks, `$(...)`, `$VAR` and `"` reach the session as text instead of being run or expanded by the shell.
 
    It prints `backgrounded · <id> · <name>`. Record the id, name and directory in the state file straight away.
-3. **Check it, then send the brief.** `ListAgents` shows it as `bg` within a minute, and its reply comes in. Check its roost as `reuse` does (item 5 below). Only then send the slice's whole brief with `SendMessage`, self-contained:
+3. **Check it, then send the brief.** `ListAgents` shows it as `bg` within a minute, and its reply comes in within 5 minutes. No reply by then is a blocker (it's usually waiting on a permission prompt): put it in the 🙋 **Your turn** block with `claude attach <id>`, and send nothing until it replies. Check its roost as `reuse` does (item 5 below). Only then send the slice's whole brief with `SendMessage`, self-contained:
    - first line "run-slice: `<kickoff_title>` for STORY";
    - the repo's kickoff comment, word for word, with the notes step 1 adds;
    - the epic's **Carry-over** comment, word for word (leave it out when the epic has none yet, as for the first slice);
