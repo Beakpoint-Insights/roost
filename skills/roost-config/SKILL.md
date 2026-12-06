@@ -1,12 +1,14 @@
 ---
 name: roost-config
-description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool, and the team's standing rules the other skills follow (naming tickets with their summaries, and a severity for every bug). It runs no work itself. Deciding a checkpoint's findings is run-slice's and build-epic's, and filing bugs is the job of the skill that finds them. Every other roost skill uses this first, before it reads or changes anything. Use it directly when the user asks "what does roost know about our setup?" or "which config is roost using?".
+description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool, and the team's standing rules the other skills follow (how tickets are named, and bug severities). Every other roost skill uses this first, before it reads or changes anything. Use it directly when the user asks "what does roost know about our setup?" or "which config is roost using?".
 user-invocable: false
 ---
 
 # Roost Config
 
 roost's skills describe a way of working. Everything specific to one team (its tracker and project, its repos, its local stack, its branching and deploy rules, its design system) lives in one config file. Load it before doing anything else, and use its values wherever a skill names a config key.
+
+**This skill only loads the config and states the rules; it does no work.** When the request came straight here and it's about work (where a slice or epic stands, a checkpoint's findings, a bug to fix), invoke the skill that does it next (`run-slice`, `build-epic`, `review-epic`, `run-bug`, …) with the Skill tool, and answer by that skill.
 
 **Read the config before any other call.** Don't send a tracker, GitHub or other tool call in the same batch as reading the config, and never guess a value it holds (a site, a cloud ID, a project key, a repo name). Wait for the config, then use its values.
 
