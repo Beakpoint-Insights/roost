@@ -231,10 +231,11 @@ Every skill needs the team config. Install fails quietly if a skill's tools aren
 
 ## roost's hooks
 
-The plugin ships two Claude Code hooks (`hooks/hooks.json`), which keep a long orchestrator run on roost's skills. Both act only in a session that is running `build-epic`, `run-slice`, `run-bug` or `review-epic`; everywhere else they do nothing. They need `python3` on your `PATH`.
+The plugin ships three Claude Code hooks (`hooks/hooks.json`). The first two keep a long orchestrator run on roost's skills, and act only in a session that is running `build-epic`, `run-slice`, `run-bug` or `review-epic`. The third holds every roost session to the naming rule, and acts only in a session that has loaded a roost skill. Everywhere else they do nothing. They need `python3` on your `PATH`.
 
 - **The skill guard** checks each agent brief, cross-session message and `claude --bg` or `claude -p` command the orchestrator sends. It passes one whose first line starts with a roost skill's name and a colon ("run-slice: backend kickoff for PROJ-2788"), one that names `roost:<skill>`, `/code-review` or `/security-review`, and one marked `[roost-step: none — <reason>]` for a message that isn't a step. It denies anything else, and tells the orchestrator to reload the step's skill with the Skill tool and follow it. Messages to `main`, and messages with no text, always pass.
 - **The post-compaction reminder** runs after a compaction, and tells the orchestrator to reload the orchestrator skill and the current step's skill with the Skill tool before the next step, rather than work from the summary.
+- **The bare-ticket check** reads each reply before it ends the turn. When the reply names a ticket by its key alone ("#176", or "PROJ-2788" with a Jira tracker), it stops the turn from ending once, lists the bare keys, and has the reply sent again with each ticket named by its key and its summary, as `roost-config` says under "Naming tickets". A key followed by its summary in brackets, or by a table cell holding text, is named; keys in code, links and pull request numbers ("PR #185") are left alone. It finds your team config the way `roost-config` does, and does nothing when the config sets `tickets.name_with_summary: false` or can't be found.
 
 Claude Code has no switch for one plugin's hooks. To turn them off, set `"disableAllHooks": true` in a settings file, which turns off every hook, your own included. Disabling the roost plugin turns them off too, along with its skills.
 

@@ -55,6 +55,8 @@ jobs:
         run: python3 scripts/shrink-image.test.py
       - name: Test the plugin's hooks (skill guard and post-compaction reminder)
         run: python3 scripts/skill-guard.test.py
+      - name: Test the plugin's bare-ticket check
+        run: python3 scripts/bare-ticket-check.test.py
 
   private-details:
     runs-on: ubuntu-latest

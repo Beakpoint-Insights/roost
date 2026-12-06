@@ -17,63 +17,17 @@ import os
 import re
 import sys
 
-PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# -I leaves the script's own folder off sys.path; add it back for roost_session.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from roost_session import loaded_skill, skill_names  # noqa: E402
+
 ORCHESTRATORS = ("build-epic", "run-slice", "run-bug", "review-epic")
-
-# How a transcript line shows the session loaded an orchestrator skill: a Skill
-# tool call (with or without the plugin's prefix), or the user typing the slash
-# command, which loads the skill without a Skill tool call. Inside a JSON string
-# a quoted Skill call has escaped quotes, so the raw pattern can't match one.
-_NAMES = "|".join(re.escape(n) for n in ORCHESTRATORS)
-_SKILL_CALL = re.compile(r'"name":"Skill","input":\{"skill":"(?:roost:)?(?:' + _NAMES + r')"')
-_SLASH_COMMAND = re.compile(r"<command-name>/(?:roost:)?(?:" + _NAMES + r")</command-name>")
-
-
-def _typed_by_user(line):
-    """True when the line is a user entry whose own message (its text, not a
-    tool result) has the orchestrator's slash command tag."""
-    try:
-        record = json.loads(line)
-    except ValueError:
-        return False
-    if not isinstance(record, dict) or record.get("type") != "user":
-        return False
-    message = record.get("message")
-    content = message.get("content") if isinstance(message, dict) else None
-    if isinstance(content, str):
-        texts = [content]
-    elif isinstance(content, list):
-        texts = [b.get("text") for b in content if isinstance(b, dict) and b.get("type") == "text"]
-    else:
-        return False
-    return any(isinstance(t, str) and _SLASH_COMMAND.search(t) for t in texts)
 
 
 def running_orchestrator(transcript_path):
-    """True when the transcript shows a roost orchestrator skill was loaded.
-    Reads line by line and stops at the first match; False when it can't read."""
-    if not isinstance(transcript_path, str) or not transcript_path:
-        return False
-    try:
-        with open(transcript_path, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                if '"name":"Skill"' in line and _SKILL_CALL.search(line):
-                    return True
-                if "<command-name>/" in line and _SLASH_COMMAND.search(line) and _typed_by_user(line):
-                    return True
-    except OSError:
-        return False
-    return False
-
-
-def skill_names(root=PLUGIN_ROOT):
-    """The plugin's skills: each folder in skills/ that has a SKILL.md."""
-    folder = os.path.join(root, "skills")
-    try:
-        entries = os.listdir(folder)
-    except OSError:
-        return set()
-    return {e for e in entries if os.path.isfile(os.path.join(folder, e, "SKILL.md"))}
+    """True when the transcript shows a roost orchestrator skill was loaded."""
+    return loaded_skill(transcript_path, ORCHESTRATORS)
 
 
 _FIRST_LINE = re.compile(r"([a-z0-9][a-z0-9-]*):")
