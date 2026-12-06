@@ -182,6 +182,12 @@ class GuardTest(unittest.TestCase):
     def test_bare_slash_command_gates(self):
         self.assertDenies("agent-ad-hoc-review", "transcript-bare-slash-command.jsonl")
 
+    def test_slash_command_in_a_text_block_gates(self):
+        self.assertDenies("agent-ad-hoc-review", "transcript-slash-command-blocks.jsonl")
+
+    def test_slash_command_quoted_in_tool_output_or_by_claude_does_not_gate(self):
+        self.assertPasses("agent-ad-hoc-review", "transcript-tag-in-tool-output.jsonl")
+
 
 class AfterCompactTest(unittest.TestCase):
     def test_gated_compaction_gives_the_reload_context(self):

@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"retro on yesterday's build-epic session"},"sessionId":"s6"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01","name":"Bash","input":{"command":"grep command-name ~/.claude/projects/x/y.jsonl"}}]},"sessionId":"s6"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01","content":"<command-message>roost:build-epic</command-message>\n<command-name>/roost:build-epic</command-name>"}]},"sessionId":"s6"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"The run started with <command-name>/run-slice</command-name>."}]},"sessionId":"s6"}

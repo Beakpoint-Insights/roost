@@ -21,13 +21,31 @@ ORCHESTRATORS = ("build-epic", "run-slice", "run-bug", "review-epic")
 
 # How a transcript line shows the session loaded an orchestrator skill: a Skill
 # tool call (with or without the plugin's prefix), or the user typing the slash
-# command, which loads the skill without a Skill tool call.
+# command, which loads the skill without a Skill tool call. Inside a JSON string
+# a quoted Skill call has escaped quotes, so the raw pattern can't match one.
 _NAMES = "|".join(re.escape(n) for n in ORCHESTRATORS)
-_LOADED = re.compile(
-    r'"name":"Skill","input":\{"skill":"(?:roost:)?(?:' + _NAMES + r')"'
-    r"|<command-name>/(?:roost:)?(?:" + _NAMES + r")</command-name>"
-)
-_CHEAP = ('"name":"Skill"', "<command-name>/")
+_SKILL_CALL = re.compile(r'"name":"Skill","input":\{"skill":"(?:roost:)?(?:' + _NAMES + r')"')
+_SLASH_COMMAND = re.compile(r"<command-name>/(?:roost:)?(?:" + _NAMES + r")</command-name>")
+
+
+def _typed_by_user(line):
+    """True when the line is a user entry whose own message (its text, not a
+    tool result) has the orchestrator's slash command tag."""
+    try:
+        record = json.loads(line)
+    except ValueError:
+        return False
+    if not isinstance(record, dict) or record.get("type") != "user":
+        return False
+    message = record.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        texts = [content]
+    elif isinstance(content, list):
+        texts = [b.get("text") for b in content if isinstance(b, dict) and b.get("type") == "text"]
+    else:
+        return False
+    return any(isinstance(t, str) and _SLASH_COMMAND.search(t) for t in texts)
 
 
 def running_orchestrator(transcript_path):
@@ -38,7 +56,9 @@ def running_orchestrator(transcript_path):
     try:
         with open(transcript_path, encoding="utf-8", errors="replace") as f:
             for line in f:
-                if any(c in line for c in _CHEAP) and _LOADED.search(line):
+                if '"name":"Skill"' in line and _SKILL_CALL.search(line):
+                    return True
+                if "<command-name>/" in line and _SLASH_COMMAND.search(line) and _typed_by_user(line):
                     return True
     except OSError:
         return False
