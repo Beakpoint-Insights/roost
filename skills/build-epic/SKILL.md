@@ -31,8 +31,8 @@ Use `run-slice`'s Status for an epic: one row per story in story order, then the
 
 1. **Story order:** the order the epic's build guide or its stories give ("Slice 1", "Slice 2", …); if neither says, the order the stories were created in.
 2. **Each story's state:** at `tracker.statuses.ready_for_release` or later is done; otherwise use `run-slice`'s resume check for it.
-3. **Your record:** read `<team.state_dir>/EPIC.md` if it exists: the story order, the current story, the session names, and the IDs of the epic's Release order and Carry-over comments. Check it against the tracker and GitHub the way `run-slice` checks its state file.
-4. **The epic's comments:** Release order and Carry-over.
+3. **Your record:** read `<team.state_dir>/EPIC.md` if it exists: the story order, the current story, the session names, and the IDs of the epic's Release order, Carry-over and Decisions comments. Read `<team.state_dir>/<EPIC>-decisions.md` too, if it exists. Check it against the tracker and GitHub the way `run-slice` checks its state file.
+4. **The epic's comments:** Release order, Carry-over and **Decisions**. With `log_and_review`, the Decisions comment is the log that travels: if the state file has no ID for it (another machine), find it among the epic's comments and record its ID; if the decisions file is missing or has fewer rows, rebuild it from the comment. Carry on the numbering from the last row. Never start a second Decisions comment or a second log; create one only when the epic has none.
 5. **Kickoffs and plan:** whether every story has a kickoff comment for each repo it touches (each titled with that repo's `kickoff_title`), and whether a plan already exists: the plan path and stack in your state file, or a plan commit on a `gh stack` named for the epic in the lead repo.
    - **Every story has its kickoffs:** planning is done; go to step 3.
    - **Some stories have kickoffs and others don't:** posting was interrupted. Ask the lead session to post only the missing ones from the approved plan, then do step 2's check (item 5).
