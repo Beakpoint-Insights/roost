@@ -16,7 +16,8 @@ Every --interval seconds (120 at least, the default) it reads
 `claude agents --json` once, and makes one `gh` call for each PR and for each
 branch no watched PR covers. It prints a line, starting with the local time,
 when:
-  checks done:  every check on a PR's head reached a final state
+  checks done:  every check on a PR's head reached a final state, and the
+                list of checks is the same as at the last poll
   new commit:   a watched branch, or a PR's head, moved
   idle:         a session went from busy to idle
   gone:         a session isn't listed any more
@@ -247,17 +248,28 @@ class Watcher:
         except (ValueError, KeyError, TypeError, IndexError):
             self._error(lines, "PR #%d (%s): gh's answer isn't what was expected" % (number, repo))
             return None
-        first = (repo, number) not in self.pr_state
-        self.pr_state[(repo, number)] = {"branch": branch, "merge": pr.get("mergeStateStatus") or "UNKNOWN"}
-        self._moved((repo, branch), (sha, when), lines, ", PR #%d" % number)
         checks = pr.get("statusCheckRollup") or []
-        if checks and all(self._final(c) for c in checks) and (repo, number, sha) not in self.checks_done:
+        names = sorted(self._name(c) for c in checks)
+        before = self.pr_state.get((repo, number))
+        first = before is None
+        # GitHub lists a workflow's checks only once it has queued them, so a
+        # list that grew since the last poll may still be growing.
+        steady = not first and before["sha"] == sha and before["names"] == names
+        self.pr_state[(repo, number)] = {"branch": branch, "merge": pr.get("mergeStateStatus") or "UNKNOWN",
+                                         "sha": sha, "names": names}
+        self._moved((repo, branch), (sha, when), lines, ", PR #%d" % number)
+        if checks and all(self._final(c) for c in checks) and (repo, number, sha) not in self.checks_done \
+                and (first or steady):
             self.checks_done.add((repo, number, sha))
             if not first:
                 lines.append("checks done: PR #%d (%s) at %s: %s; mergeStateStatus %s"
                              % (number, repo, sha[:7], self._summary(checks),
                                 self.pr_state[(repo, number)]["merge"]))
         return branch
+
+    @staticmethod
+    def _name(check):
+        return check.get("name") or check.get("context") or "?"
 
     @staticmethod
     def _final(check):

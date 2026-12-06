@@ -136,9 +136,23 @@ class Checks(unittest.TestCase):
         w = watcher(runner, prs=["603"])
         self.assertEqual(w.poll(at("14:00")), [])
         runner.prs[("acme/acme-api", 603)] = "pr-603-done.json"
-        self.assertEqual(w.poll(at("14:02")), [
-            "14:02 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
-        self.assertEqual(w.poll(at("14:04")), [], "the same result isn't reported twice")
+        self.assertEqual(w.poll(at("14:02")), [], "the list of checks grew since the last poll: wait one more")
+        self.assertEqual(w.poll(at("14:04")), [
+            "14:04 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
+        self.assertEqual(w.poll(at("14:06")), [], "the same result isn't reported twice")
+
+    def test_checks_done_waits_for_the_list_to_stop_growing(self):
+        runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
+        w = watcher(runner, prs=["603"])
+        w.poll(at("14:00"))
+        runner.prs[("acme/acme-api", 603)] = "pr-603-new-commit-partial.json"
+        self.assertEqual(w.poll(at("14:22")), [
+            "14:22 new commit: PROJ-2789-backend (acme/acme-api) at b7c8d9e, PR #603"],
+            "one finished check, listed before the others queued, isn't the checks finishing")
+        runner.prs[("acme/acme-api", 603)] = "pr-603-new-commit-done.json"
+        self.assertEqual(w.poll(at("14:24")), [], "the list grew")
+        self.assertEqual(w.poll(at("14:26")), [
+            "14:26 checks done: PR #603 (acme/acme-api) at b7c8d9e: 4 passed, 1 skipped; mergeStateStatus CLEAN"])
 
     def test_one_gh_call_per_pr_per_poll(self):
         runner = FakeRunner(prs={("acme/acme-api", 603): "pr-603-running.json"})
@@ -276,8 +290,9 @@ class RateLimit(unittest.TestCase):
         self.assertEqual(w.poll(at("14:58")), [])
         self.assertEqual(len(runner.gh_calls()), calls, "no gh call while the limit is used up")
         runner.prs[("acme/acme-api", 603)] = "pr-603-done.json"
-        self.assertEqual(w.poll(at("15:00")), [
-            "15:00 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
+        self.assertEqual(w.poll(at("15:00")), [])
+        self.assertEqual(w.poll(at("15:02")), [
+            "15:02 checks done: PR #603 (acme/acme-api) at a1b2c3d: 3 passed, 1 failed (lint), 1 skipped; mergeStateStatus UNSTABLE"])
 
     def test_another_gh_error_is_said_once(self):
         runner = FakeRunner(prs={("acme/acme-api", 999): ("error", "gh-not-found.txt")})

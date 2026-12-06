@@ -1,0 +1,65 @@
+{
+  "headRefName": "PROJ-2789-backend",
+  "headRefOid": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+  "mergeStateStatus": "CLEAN",
+  "commits": [
+    {
+      "oid": "0f9e8d7c6b5a49382716051f2e3d4c5b6a798001",
+      "committedDate": "2026-03-04T13:40:12Z",
+      "messageHeadline": "feat: API keys endpoint"
+    },
+    {
+      "oid": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "committedDate": "2026-03-04T14:04:30Z",
+      "messageHeadline": "fix: validate key names"
+    },
+    {
+      "oid": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+      "committedDate": "2026-03-04T14:20:05Z",
+      "messageHeadline": "test: key name limits"
+    }
+  ],
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "name": "build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:20:00Z",
+      "completedAt": "2026-03-04T14:21:30Z"
+    },
+    {
+      "__typename": "CheckRun",
+      "name": "lint",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:20:00Z",
+      "completedAt": "2026-03-04T14:22:30Z"
+    },
+    {
+      "__typename": "CheckRun",
+      "name": "test",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:20:00Z",
+      "completedAt": "2026-03-04T14:23:30Z"
+    },
+    {
+      "__typename": "CheckRun",
+      "name": "deploy-preview",
+      "status": "COMPLETED",
+      "conclusion": "SKIPPED",
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:20:00Z",
+      "completedAt": "2026-03-04T14:24:30Z"
+    },
+    {
+      "__typename": "StatusContext",
+      "context": "codecov/patch",
+      "state": "SUCCESS"
+    }
+  ]
+}

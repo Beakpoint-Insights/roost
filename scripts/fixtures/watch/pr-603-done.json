@@ -20,28 +20,36 @@
       "name": "build",
       "status": "COMPLETED",
       "conclusion": "SUCCESS",
-      "workflowName": "CI"
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:05:00Z",
+      "completedAt": "2026-03-04T14:06:30Z"
     },
     {
       "__typename": "CheckRun",
       "name": "lint",
       "status": "COMPLETED",
       "conclusion": "FAILURE",
-      "workflowName": "CI"
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:05:00Z",
+      "completedAt": "2026-03-04T14:07:30Z"
     },
     {
       "__typename": "CheckRun",
       "name": "test",
       "status": "COMPLETED",
       "conclusion": "SUCCESS",
-      "workflowName": "CI"
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:05:00Z",
+      "completedAt": "2026-03-04T14:08:30Z"
     },
     {
       "__typename": "CheckRun",
       "name": "deploy-preview",
       "status": "COMPLETED",
       "conclusion": "SKIPPED",
-      "workflowName": "CI"
+      "workflowName": "CI",
+      "startedAt": "2026-03-04T14:05:00Z",
+      "completedAt": "2026-03-04T14:09:30Z"
     },
     {
       "__typename": "StatusContext",
