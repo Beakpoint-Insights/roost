@@ -1,6 +1,6 @@
 ---
 name: shape-epic
-description: Shape a product idea into a fully-defined, buildable epic. Starts every job with a size call (the job the user sees, the smallest change that does it, existing tools that already do it, a time budget in hours, and the path), posted as a `size:` comment on the epic. A small job (one story, a day or less) takes the fast path, which makes one story with acceptance criteria and one test, and its kickoff comments, with no build guide or tech lead prompt; scope beyond the job becomes proposed follow-up tickets. Bigger jobs get the composable phases from problem statement through epic definition, design (a UI prototype, an architecture PR, or both), slice planning, test creation, build guide, and a tech lead handoff prompt attached to the epic. Can enter at any phase depending on what already exists. Use when user wants to go from idea to implementation-ready epic.
+description: Shape a product idea into a fully-defined, buildable epic. Starts every job with a size call (the job the user sees, the smallest change that does it, existing tools that already do it, a time budget in hours, and the path), posted as a `size:` comment on the epic. A small job (one story, a day or less) takes the fast path, which makes one story with acceptance criteria and one test, and its kickoff comments, with no build guide or tech lead prompt; scope beyond the job becomes proposed follow-up tickets. Bigger jobs get the composable phases from problem statement through epic definition, design (a UI prototype, an architecture PR, or both, each listing the existing tools considered before any tooling is designed), slice planning, test creation, build guide, and a tech lead handoff prompt attached to the epic. Can enter at any phase depending on what already exists. Use when user wants to go from idea to implementation-ready epic.
 disable-model-invocation: false
 argument-hint: "[PROJ-XXXX | phase-name]"
 ---
@@ -39,7 +39,7 @@ Five lines, one each:
 
 - **Job:** what the user will see when it's done, in their words.
 - **Smallest change:** the least work that does that job, in which repos.
-- **Existing tools:** what already does it, or most of it (a framework API, a library, a feature the app has), and whether the change uses it. "None found" when you looked and found none, saying where you looked.
+- **Existing tools:** what already does it, or most of it (a framework API, a library, a feature the app has), and whether the change uses it. For tooling (a CI check, a linter, a scanner, a generator, a script), the established tool the change configures, not one it writes, as in phase 3's "Existing tools considered". "None found" when you looked and found none, saying where you looked.
 - **Budget:** hours for the whole job, as a number.
 - **Path:** fast or full. **Fast** when the job is one story with a budget of 8 hours or less; **full** otherwise.
 

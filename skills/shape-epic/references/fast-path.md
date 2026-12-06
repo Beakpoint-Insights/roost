@@ -6,7 +6,7 @@
 
 ## What it leaves out
 
-No design doc, no ADR, no build guide, no tech lead prompt, no plan, and no tests beyond the one. One exception: write a short design doc (phase 3's "Architecture or design doc") only when the change makes a decision a later reader will ask about, such as choosing between two libraries or changing a stored format, and say which decision it is.
+No design doc, no ADR, no build guide, no tech lead prompt, no plan, and no tests beyond the one. One exception: write a short design doc (phase 3's "Architecture or design doc") only when the change makes a decision a later reader will ask about, such as choosing between two libraries or changing a stored format, and say which decision it is. A short design doc still has phase 3's "Existing tools considered" section.
 
 Anything the size call didn't name (a CI check, a refactor, edge-case hardening, tooling) is proposed as a follow-up ticket, with your recommendation, and filed only when the user decides. It never becomes part of the story.
 
