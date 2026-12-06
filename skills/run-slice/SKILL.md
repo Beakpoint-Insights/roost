@@ -1,13 +1,13 @@
 ---
 name: run-slice
-description: Orchestrate one slice (story) from kickoff to done by driving one Claude session per repo in the team's roost config (for example an API session and a UI session) over cross-session messages. By default it starts a fresh background session in each repo for each slice, named for the story, and stops them after slice-handoff (once the next slice's kickoffs are current, or after the last slice); when a session can't be started (an untrusted workspace, say), it gives the user the exact command and waits. Sends each repo's kickoff prompt from the tracker in order, has the stack's owner start the local stack, then loops through test verification, code review, fixes and exploratory testing, stopping for the user's decisions. Never edits any repo itself. Picks up where a stopped run left off, from GitHub, the tracker and its own state file, and answers "where are we on PROJ-X?" with a short table, read-only, from a clean session. Use when the user says "run slice PROJ-X", "drive this slice", "pick up PROJ-X where we left off", "kick off the next slice", "start the slice's sessions", or asks where a slice or epic stands, and when a slice's session fails to start. Run it from a separate orchestrator session, not from inside any of the repos.
+description: Orchestrate one slice (story) from kickoff to done by driving one Claude session per repo in the team's roost config (for example an API session and a UI session) over cross-session messages. By default it starts a fresh background session in each repo for each slice, named for the story, and stops them after slice-handoff (once the next slice's kickoffs are current, or after the last slice); when a session can't be started (an untrusted workspace, say), it gives the user the exact command and waits. Sends each repo's kickoff prompt from the tracker in order, has the stack's owner start the local stack, then loops through test verification, code review, fixes and exploratory testing. By default (`planning.checkpoints` set to `log_and_review`) it decides each checkpoint row by its own recommendation rule, logs it in a decisions file and a Decisions comment on the epic, and carries on, stopping only for the plan, scope changes, spending, the apply gate, blockers and close-out; the user reviews the log before release, or at the end of the slice when it runs alone. With `each`, it stops at every checkpoint. Never edits any repo itself. Picks up where a stopped run left off, from GitHub, the tracker and its own state file, and answers "where are we on PROJ-X?" with a short table, read-only, from a clean session. Use when the user says "run slice PROJ-X", "drive this slice", "pick up PROJ-X where we left off", "kick off the next slice", "start the slice's sessions", or asks where a slice or epic stands, and when a slice's session fails to start. Run it from a separate orchestrator session, not from inside any of the repos.
 ---
 
 # Run Slice
 
 You coordinate. Other Claude sessions do the work, one per repo in the config's `repos` (for example the **API session** and the **UI session**). You never edit, build or run tests in any repo yourself. Everything happens through `SendMessage`, with one exception: with `planning.sessions: fresh_per_slice` (the default), you start each slice's sessions with `claude --bg` and stop them with `claude stop` (step 0).
 
-**First, load the team config with `roost-config`.** This skill uses `repos`, `stack`, `tracker`, `tests`, `vcs`, `planning.review_focus`, `planning.sessions` and `team.state_dir`. "Each repo, in order" means the `repos` list by `order`.
+**First, load the team config with `roost-config`.** This skill uses `repos`, `stack`, `tracker`, `tests`, `vcs`, `planning.review_focus`, `planning.sessions`, `planning.checkpoints` and `team.state_dir`. "Each repo, in order" means the `repos` list by `order`.
 
 ## Inputs
 
@@ -85,7 +85,7 @@ Pick up at the first step that isn't done:
 - **A repo started, not finished:** ask its session to continue from its branch, with its kickoff comment again for context. It decides what's left from the branch and the plan. With `fresh_per_slice`, that's the session the state file records for this slice, if `ListAgents` still shows it; otherwise start a fresh one for the slice (step 0) with the same brief and the resume note below.
 - **A repo done:** go on to the next repo in order (after getting the stack ready, if a later repo depends on it).
 - **Every kickoff done:** start at step 2 (Check). Test verification and code review are safe to run again.
-- **Mid-checkpoint or mid-fix:** use the decisions in the state file. Show them to the user before acting on them again, since they may have changed their mind.
+- **Mid-checkpoint or mid-fix:** use the decisions in the state file. With `each`, show them to the user before acting on them again, since they may have changed their mind. With `log_and_review`, carry on with the logged decisions; the user reviews them with the rest of the log.
 - **The slice's session is gone** (with `fresh_per_slice`, on a resume at step 2 or later, and `ListAgents` doesn't show it): that's not a blocker. Start a fresh session for the slice in that repo (step 0, named as usual), and once its check passes, send it the same brief as any kickoff (step 0, item 3: the `run-slice:` first line, the kickoff comment, the Carry-over comment, the branch and the report request) plus "resuming STORY at step <n>", so it picks up from the branch instead of building the kickoff again.
 
 A session opened fresh after a stop knows nothing about this run. Every message you send already stands alone, so that's fine; but say in the first message that you're resuming STORY at a given step.
@@ -101,12 +101,50 @@ After every step and every checkpoint, update `<team.state_dir>/STORY.md`:
 - the roost this run uses (from step 0), and the session names and refs, and the directory each reported
 - with `fresh_per_slice`, each session you started: its id, its name and its directory, the moment `claude --bg` prints them
 - each step: done, its outcome, PRs and commits from the session's report
-- each checkpoint: the list shown and the user's decisions, word for word
+- each checkpoint: the list, and each row's decision: the user's, word for word, or, with `log_and_review`, the one you made (it's in the decisions log too)
 - tickets you created
 
 Write it as you go, not at the end, so a stop at any point loses nothing.
 
 The state file lives on this machine only. So that Status works anywhere, also post each **checkpoint's decisions** to STORY as a comment starting with `run-slice checkpoint:`, with the decisions table. Status and the resume check read those comments when the state file isn't there.
+
+## Checkpoints: decide, log, review
+
+`planning.checkpoints` says who decides the slice's routine checkpoints.
+
+**With `log_and_review` (the default),** these don't stop for the user:
+- step 3's combined list (review findings, test splits, everything the sessions reported);
+- step 5's exploratory bugs;
+- step 6's "start the next slice?";
+- `slice-handoff`'s sorting table (its step 2).
+
+For each row, take the skill's own recommendation (step 3's rule; `slice-handoff`'s Place table), carry it out, and log it. Don't ask the user, and don't wait for them. Wherever this skill or `slice-handoff` says "the user's decision", "approved by the user" or "decided by the user" for one of these, the logged decision counts.
+
+**Real stops stay, with either setting:**
+- the plan approval (`build-epic` step 2);
+- the apply checkpoint for a repo with `apply_gate` (step 1);
+- anything that changes product scope (adding or dropping an acceptance criterion or a story) or spends money;
+- blockers only the user can clear (signing, sign-ins, permission prompts, a merge without stacking);
+- close-out (`close-out-epic`).
+
+When one row of a checkpoint is a real stop, stop for that row only, with your recommendation, and carry out and log the other rows meanwhile, so the work doesn't wait on it. Log the user's answer too, with **Reviewed** "the user, when asked".
+
+**The log.** Every decision goes, the moment you make it, into two places:
+- `<team.state_dir>/<EPIC>-decisions.md`, or `<team.state_dir>/<STORY>-decisions.md` when run-slice runs alone (not under `build-epic`);
+- one **Decisions** comment on the epic (on STORY when it has no epic), created the first time and then edited in place by its ID ("Edit a comment in place" in the tracker adapter), so a session on another machine can read it. Record its ID in the state file.
+
+Both hold one table, numbered across the whole epic, under a heading **Decisions** and one line saying these were decided by each skill's recommendation, for the user's review before release:
+
+| # | Story | Question | Options | Picked | Why | Outcome | Reviewed |
+|---|---|---|---|---|---|---|---|
+| 1 | PROJ-2789 | `GET /keys` doesn't check the caller owns the account | fix now / ticket / skip | Fix now | Introduced here; security | a1b2c3d | |
+| 2 | PROJ-2789 | Old lint warnings in `legacy/form.tsx` | fix now / ticket / skip | Ticket | Older; not touched by the slice | PROJ-2811 | |
+
+Fill **Outcome** as each row is carried out (a commit or PR, a ticket key, or the reason for a skip). **Reviewed** stays empty until the user reviews it. The `run-slice checkpoint:` comment still records the slice's rows, with the decision you made, so Status, the resume check and `slice-handoff` read what they always have.
+
+**The review.** Under `build-epic`, the user reviews the whole log once, before release QA (`build-epic` step 4, item 5). When run-slice runs alone, the review is at the end of the slice, in the same message as `slice-handoff`'s sorting table (step 6): show every row of the log, and stop for the user's answers. A row the user reverses becomes a "fix now" item (or the ticket, or the skip, they chose) for the session that owns it, carried out before release; write their answer in **Reviewed** ("kept", or "reversed: <their choice>") in the file and the comment.
+
+**With `each`,** every checkpoint stops for the user's decisions, as steps 3, 5 and 6 and `slice-handoff` step 2 say, and there's no decisions log.
 
 ## 0. Start or find the sessions
 
@@ -210,7 +248,7 @@ Give the user one combined list, bottom line first ("2 tests need a decision, 5 
 | 2 | API review | … | Fix now |
 | 3 | UI review | … | Ticket for later |
 
-Recommend one of: **fix now**, **ticket for later**, or **skip** (with why). **Recommend "fix now" only for two kinds of finding:** anything this slice introduced (in its code, tests, data changes, docs or behavior), and anything, introduced here or not, that stands in the way of the story's or the epic's goal (its acceptance criteria, a security or data-loss risk, or a problem the slice's own change exposes). Everything else, such as older bugs the review happened to read and minor polish, is "ticket for later" unless the user chooses otherwise. Mark each row "introduced here", "blocks the goal" or "older". Without this rule the loop doesn't end: every review of new fixes finds something new, and each fix adds code for the next review to find. For security findings, use the `triage-ticket` way of judging them: is it real, who could exploit it, how bad. Then wait for the user's decisions.
+Recommend one of: **fix now**, **ticket for later**, or **skip** (with why). **Recommend "fix now" only for two kinds of finding:** anything this slice introduced (in its code, tests, data changes, docs or behavior), and anything, introduced here or not, that stands in the way of the story's or the epic's goal (its acceptance criteria, a security or data-loss risk, or a problem the slice's own change exposes). Everything else, such as older bugs the review happened to read and minor polish, is "ticket for later" unless the user chooses otherwise. Mark each row "introduced here", "blocks the goal" or "older". Without this rule the loop doesn't end: every review of new fixes finds something new, and each fix adds code for the next review to find. For security findings, use the `triage-ticket` way of judging them: is it real, who could exploit it, how bad. Then, with `planning.checkpoints: each`, wait for the user's decisions; with `log_and_review`, decide each row by this rule, log it and go on to step 4 ("Checkpoints: decide, log, review"), stopping only for a row that's a real stop.
 
 **Everything a session reported becomes a row:** every finding, concern or odd thing in any report since the last checkpoint (pre-existing lint errors, a resource that failed to start, a flaky test), not only the review findings. Nothing stays only in a session's report, where the next slice can't find it.
 
@@ -227,7 +265,7 @@ The `run-slice checkpoint:` comment uses one fixed table, so later steps can che
 
 Skip this step when the slice changes no UI (its story names no prototype screen), or the config has no e2e repo: its tests, its acceptance criteria and, for a repo with `apply_gate`, the fresh plan after the apply, are its checks. Otherwise, ask the e2e repo's session to do exploratory testing of **this slice only**, using `release-qa` steps 3 and 4, after loading the data the slice's screens need with `stack.test_data` if the config has it (local stack only): charters from STORY's prototype screen and states, in a real browser, filing only bugs it reproduced, as Bugs under the epic with Components set, each behaviour bug with the test that would catch it (`release-qa` step 4 says how). It shouldn't run the whole e2e suite or give a release call.
 
-New bugs go back to step 3 for the user's decision, then to `bug-bash` in the session that owns each one.
+New bugs go back to step 3 (decided and logged, or the user's decision with `each`), then to `bug-bash` in the session that owns each one.
 
 ## 6. Done for this slice?
 
@@ -250,7 +288,9 @@ Then:
 1. Comment on STORY with the final state: the PRs, the tests and their status, tickets created for later, and bugs filed. End the comment with a **Left open** table (key, summary, where it goes: next slice, before release, or later), which `slice-handoff` reads and checks. Mark the state file's run as finished.
 2. Run `slice-handoff` with STORY as the finished slice and the next story in the epic's order as the next one. It sorts what's left over, checks the whole epic's tests, and brings the next slice's kickoffs up to date.
    With `fresh_per_slice`, retire STORY's sessions (step 0, item 6) once it reports the next kickoffs current, or, when STORY is the last slice, once it has finished. The next slice, and `build-epic`'s before-release work, start in fresh sessions.
-3. **Checkpoint: ask the user** whether to start the next slice, in the same message as `slice-handoff`'s sorting table. Never start it on your own. When `build-epic` is running this slice, skip the question: the user's answers to the sorting table are enough, and `build-epic` starts the next slice.
+3. **The next slice.** When `build-epic` is running this slice, don't ask: `build-epic` starts the next slice. When run-slice runs alone:
+   - With `log_and_review`, this is the slice's review: in one message, show `slice-handoff`'s sorting table (as decided), every row of the decisions log, and the row "start the next slice: yes" (logged like the others), and stop for the user's answers. Carry out what they reverse, then start the next slice unless they reversed that row.
+   - With `each`, ask the user whether to start the next slice, in the same message as `slice-handoff`'s sorting table. Never start it on your own.
 
 ## Progress updates while sessions work
 

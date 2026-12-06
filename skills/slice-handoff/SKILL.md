@@ -57,7 +57,12 @@ Show the user one table, with a recommendation and a one-line reason for each it
 | 1 | PROJ-2819 Get started names the wrong key | 2789 exploratory | Next slice | 2790 changes the key list Get started reads |
 | 2 | PROJ-2830 Billing page spacing | From this slice? (found by the wide search) | Later, if from this slice; otherwise leave it alone | Created during the slice under the epic, but not linked to it |
 
-This is the only stop in the skill. Wait for the user's decisions, then carry them out without asking again. A candidate the user confirms as this slice's gets its "relates to" link to DONE, and its parent and Components if missing; one they don't confirm is left untouched.
+Then, by `planning.checkpoints`:
+
+- **`log_and_review` (the default):** don't stop. Carry out each recommendation, and log each row in the decisions log (`run-slice`, "Checkpoints: decide, log, review"). A candidate from the wide search stays untouched, logged with "From this slice?" as its question, for the user's review. When run-slice runs alone, this table goes in its end-of-slice review message; under `build-epic`, the user reviews it with the whole log before release QA. An item whose place would add or drop an acceptance criterion or a story still stops for the user.
+- **`each`:** this is the only stop in the skill. Wait for the user's decisions, then carry them out without asking again.
+
+A candidate the user confirms as this slice's gets its "relates to" link to DONE, and its parent and Components if missing; one they don't confirm is left untouched.
 
 ## 3. Keep the epic's Carry-over comment
 
