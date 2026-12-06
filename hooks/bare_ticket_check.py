@@ -108,26 +108,58 @@ def _false(value):
 # --- Finding bare keys -------------------------------------------------------
 
 # After a key: " (" names it, and so does a table cell holding text (an empty
-# cell, where the next character is the cell's closing "|", doesn't).
-_NAMED_AFTER = r"(?!\s*\()(?!\s*\|\s*[^\s|])"
+# cell, or one starting with another key, doesn't). Rows with the key in a
+# later column are handled by _drop_named_table_rows.
+_NAMED_AFTER = r"(?!\s*\()(?!\s*\|\s*[^\s|#])"
 _GITHUB_KEY = re.compile(r"(?<![\w/&-])#(\d{2,})\b" + _NAMED_AFTER)
-_PULL_REQUEST_BEFORE = re.compile(r"(?:\bPRs?|\bpull requests?)\s*$", re.IGNORECASE)
+# "PR #185", "pull request #186", and each key of a list after it ("PRs #185, #186 and #187").
+_PULL_REQUEST_BEFORE = re.compile(
+    r"(?:\bPRs?|\bpull requests?)(?:\s*#\d+\s*(?:,|\band\b|&)?)*\s*$", re.IGNORECASE
+)
+# A commit subject: an optional short SHA, then a Conventional Commit prefix.
+_COMMIT_SUBJECT = re.compile(
+    r"^[ \t]*(?:[-*][ \t]+)?(?:`?[0-9a-f]{7,40}`?[ \t]+)?"
+    r"(?:feat|fix|docs|refactor|perf|test|ci|build|chore|revert)(?:\([^)\n]*\))?!?:[ \t].*$",
+    re.MULTILINE,
+)
+# A key in brackets right after text ("Guard the hooks (#176)") is named by that text.
+_KEY_IN_BRACKETS_AFTER_TEXT = re.compile(r"(?<=\S)[ \t]*\([ \t]*#\d+[ \t]*\)")
 
 
-def _strip_code_and_urls(text):
-    text = re.sub(r"```.*?```", "", text, flags=re.S)
+def _strip_code_links_and_commits(text):
+    text = re.sub(r"(```|~~~).*?(?:\1|\Z)", "", text, flags=re.S)
     text = re.sub(r"`[^`\n]*`", "", text)
-    return re.sub(r"https?://\S+", "", text)
+    text = re.sub(r"\[[^\]\n]*\]\([^)\n]*\)", "", text)
+    text = re.sub(r"https?://\S+", "", text)
+    text = _COMMIT_SUBJECT.sub("", text)
+    return _KEY_IN_BRACKETS_AFTER_TEXT.sub("", text)
+
+
+def _drop_named_table_rows(text, key):
+    """Blanks each table row that holds a key and, in another cell, some text
+    (its summary), wherever the key's column is."""
+    lines = []
+    for line in text.split("\n"):
+        if line.lstrip().startswith("|"):
+            cells = line.strip().strip("|").split("|")
+            if any(key.search(c) for c in cells) and any(
+                not key.search(c) and re.search(r"[^\W\d_]", c) for c in cells
+            ):
+                line = ""
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def bare_refs(text, project=None):
     """The ticket keys `text` names without a summary: GitHub-style first, then
     `project`'s Jira keys when a project is given, each sorted by number."""
-    text = _strip_code_and_urls(text or "")
+    any_key = r"#\d{2,}" + (r"|\b" + re.escape(project) + r"-\d+" if project else "")
+    text = _strip_code_links_and_commits(text or "")
+    text = _drop_named_table_rows(text, re.compile(any_key))
     github = {
         int(m.group(1))
         for m in _GITHUB_KEY.finditer(text)
-        if not _PULL_REQUEST_BEFORE.search(text[: m.start()])
+        if not _PULL_REQUEST_BEFORE.search(text[max(0, m.start() - 200) : m.start()])
     }
     refs = ["#%d" % n for n in sorted(github)]
     if project:
@@ -137,6 +169,17 @@ def bare_refs(text, project=None):
 
 
 # --- The reply ---------------------------------------------------------------
+
+
+def _from_the_user(content):
+    """True for a user message the person sent (a string, or parts with text
+    and no tool result), not a tool result going back to Claude."""
+    if isinstance(content, str):
+        return True
+    if not isinstance(content, list):
+        return False
+    kinds = {b.get("type") for b in content if isinstance(b, dict)}
+    return "text" in kinds and "tool_result" not in kinds
 
 
 def last_assistant_text(path):
@@ -158,7 +201,7 @@ def last_assistant_text(path):
                 message = message if isinstance(message, dict) else {}
                 content = message.get("content")
                 if record.get("type") != "assistant" and message.get("role") != "assistant":
-                    if record.get("type") == "user" and isinstance(content, str):
+                    if record.get("type") == "user" and _from_the_user(content):
                         text = ""
                     continue
                 if isinstance(content, list):
