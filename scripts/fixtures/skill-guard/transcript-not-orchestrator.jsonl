@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"what does the run-slice skill do? Compare it with build-epic."},"sessionId":"s4"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01","name":"Skill","input":{"skill":"roost:roost-config"}}]},"sessionId":"s4"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_02","name":"Skill","input":{"skill":"roost:run-slice-notes"}}]},"sessionId":"s4"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_03","name":"Write","input":{"file_path":"/tmp/x.json","content":"{\"name\":\"Skill\",\"input\":{\"skill\":\"roost:run-slice\"}}"}}]},"sessionId":"s4"}

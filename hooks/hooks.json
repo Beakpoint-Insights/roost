@@ -1,0 +1,27 @@
+{
+  "description": "roost's skill guard and post-compaction reminder. Both act only in a session running a roost orchestrator skill (build-epic, run-slice, run-bug or review-epic).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task|SendMessage|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/skill_guard.py\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/after_compact.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

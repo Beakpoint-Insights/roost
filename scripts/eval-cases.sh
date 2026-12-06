@@ -9,7 +9,8 @@
 # voice file, examples/release-notes-voice.md, runs the cases tagged release-notes,
 # which read it through the example config. A change to another file in
 # examples/ runs the cases whose prompt names it. A change to skills/<name>/
-# runs the cases tagged <name>. A change to evals/<case>/ runs that case.
+# runs the cases tagged <name>. A change to the plugin's hooks, hooks/, runs
+# the cases tagged hooks. A change to evals/<case>/ runs that case.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -54,6 +55,8 @@ git diff --name-only "$base...$head" | while IFS= read -r path; do
     skills/*/*)
       skill=${path#skills/}
       cases_tagged "${skill%%/*}" ;;
+    hooks/*)
+      cases_tagged hooks ;;
     evals/results/*) ;;
     evals/*/*)
       case_dir=${path#evals/}

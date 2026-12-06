@@ -1,0 +1,3 @@
+{"type":"user","message":{"role":"user","content":"run slice #123"},"sessionId":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01","name":"Skill","input":{"skill":"roost:roost-config"}}]},"sessionId":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_02","name":"Skill","input":{"skill":"roost:run-slice","args":"#123"}}]},"sessionId":"s1"}

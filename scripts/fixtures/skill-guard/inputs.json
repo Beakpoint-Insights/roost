@@ -1,0 +1,172 @@
+{
+  "agent-ad-hoc-review": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Agent",
+    "tool_input": {"description": "Review the PR", "prompt": "Review this PR for bugs and report what you find.", "subagent_type": "general-purpose"}
+  },
+  "task-ad-hoc-review": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Task",
+    "tool_input": {"description": "Review the PR", "prompt": "Review this PR for bugs and report what you find.", "subagent_type": "general-purpose"}
+  },
+  "task-run-slice-first-line": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Task",
+    "tool_input": {"description": "Review", "prompt": "run-slice: step 2 review for #123\n\nRun /code-review on the branch."}
+  },
+  "agent-names-release-qa": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Agent",
+    "tool_input": {"description": "Exploratory testing", "prompt": "Follow roost:release-qa steps 3 and 4 for #123 and report."}
+  },
+  "agent-names-unknown-skill": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Agent",
+    "tool_input": {"description": "Review", "prompt": "Follow roost:not-a-skill for #123."}
+  },
+  "agent-code-review": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Agent",
+    "tool_input": {"description": "Review", "prompt": "Run /code-review high on the branch's diff against main."}
+  },
+  "send-security-review": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "Run /security-review on the epic's stack and report."}
+  },
+  "send-run-slice-first-line": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "run-slice: backend kickoff for #123\n\nBuild the endpoint the kickoff describes."}
+  },
+  "send-unknown-skill-first-line": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "review: have a look at the PR\n\nAnything wrong?"}
+  },
+  "send-skill-name-later": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "Please look at the PR.\nrun-slice: backend kickoff for #123"}
+  },
+  "send-step-none-with-reason": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "[roost-step: none — cleanup] Delete the scratch branch you made."}
+  },
+  "send-step-none-no-reason": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "[roost-step: none] Delete the scratch branch you made."}
+  },
+  "send-step-none-blank-reason": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "[roost-step: none — ] Delete the scratch branch you made."}
+  },
+  "send-to-main": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "main", "message": "Here's what I found."}
+  },
+  "send-empty-message": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "message": "", "notify_when_idle": true}
+  },
+  "send-no-message": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "SendMessage",
+    "tool_input": {"to": "PROJ-2789 API session", "notify_when_idle": true}
+  },
+  "bash-bg-heredoc-run-slice": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "cd -- '/home/me/src/acme-api' && claude --bg --name \"PROJ-2789 API session\" \"$(cat <<'EOF'\nrun-slice: session for PROJ-2789. Reply to the orchestrator (roost-25) with SendMessage: your working directory (`pwd`). Then wait for the kickoff.\nEOF\n)\""}
+  },
+  "bash-bg-heredoc-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "cd -- '/home/me/src/acme-api' && claude --bg --name \"PROJ-2789 API session\" \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\""}
+  },
+  "bash-print-heredoc-run-bug": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "claude -p \"$(cat <<'EOF'\nrun-bug: fix #7 in this repo.\nEOF\n)\""}
+  },
+  "bash-bg-cat-file": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "cd -- '/home/me/src/acme-api' && claude --bg --name \"PROJ-2789 API session\" \"$(cat /tmp/brief.md)\""}
+  },
+  "bash-print-names-skill": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "claude --print \"/roost:run-bug #7\""}
+  },
+  "bash-ls": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "ls -la"}
+  },
+  "bash-mentions-claude-p": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "gh issue comment 7 --body \"start it with claude -p and a brief\""}
+  },
+  "bash-claude-stop": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "claude stop 5b0f6a3e"}
+  },
+  "bash-nohup-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "nohup claude -p \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\" &"}
+  },
+  "bash-timeout-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "timeout 600 claude -p \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\""}
+  },
+  "bash-env-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "env FOO=1 claude --bg \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\""}
+  },
+  "bash-continuation-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "cd -- '/home/me/src/acme-api' && claude \\\n  --bg --name \"PROJ-2789 API session\" \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\""}
+  },
+  "bash-flag-after-brief-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "claude \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\" --print"}
+  },
+  "bash-backtick-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "out=`claude -p 'Review this PR for bugs'`"}
+  },
+  "subagent-ad-hoc-agent": {
+    "hook_event_name": "PreToolUse",
+    "agent_id": "a1b2c3",
+    "agent_type": "general-purpose",
+    "tool_name": "Agent",
+    "tool_input": {"description": "Find bugs", "prompt": "Look for bugs in hooks/skill_guard.py and report them."}
+  },
+  "read-file": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Read",
+    "tool_input": {"file_path": "/tmp/x"}
+  },
+  "after-compact": {
+    "hook_event_name": "SessionStart",
+    "source": "compact"
+  },
+  "after-startup": {
+    "hook_event_name": "SessionStart",
+    "source": "startup"
+  }
+}
