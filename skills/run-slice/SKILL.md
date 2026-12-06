@@ -84,7 +84,7 @@ Then tell the user what you found and where you're picking up, in one short tabl
 Pick up at the first step that isn't done:
 - **A repo started, not finished:** ask its session to continue from its branch, with its kickoff comment again for context. It decides what's left from the branch and the plan. With `fresh_per_slice`, that's the session the state file records for this slice, if `ListAgents` still shows it; otherwise start a fresh one for the slice (step 0) with the same brief and the resume note below.
 - **A repo done:** go on to the next repo in order (after getting the stack ready, if a later repo depends on it).
-- **Every kickoff done:** start at step 2 (Check). Test verification and code review are safe to run again.
+- **Every kickoff done:** start at step 2 (Check). Test verification is safe to run again. Step 2's code review runs once per slice: when the state file or a `run-slice checkpoint:` comment records its reviewed head and files, it has run, so don't run it again; carry on from the checkpoint with the files it records.
 - **Mid-checkpoint or mid-fix:** use the decisions in the state file. With `each`, show them to the user before acting on them again, since they may have changed their mind. With `log_and_review`, carry on with the logged decisions; the user reviews them with the rest of the log.
 - **The slice's session is gone** (with `fresh_per_slice`, on a resume at step 2 or later, and `ListAgents` doesn't show it): that's not a blocker. Start a fresh session for the slice in that repo (step 0, named as usual), and once its check passes, send it the same brief as any kickoff (step 0, item 3: the `run-slice:` first line, the kickoff comment, the Carry-over comment, the branch and the report request) plus "resuming STORY at step <n>", so it picks up from the branch instead of building the kickoff again.
 
@@ -241,7 +241,7 @@ Send these, then wait for every report:
 - **Manual tests** of STORY's ("Manual tests" in the tests adapter), once the work they check is in place: send each to the session of the repo that owns that work, with the test's description, to run what it can read-only and record the run as the tests adapter says. It runs nothing that changes a shared or production resource, and nothing in `deploy.runbooks.never_run_against`: those steps go to the user as 🙋 **Your turn** actions, and the session records the run from the user's answer. Skip tests with `When: after release`.
 - **Every session the slice touched,** once per story, never per task, when the slice is built: "Run `/code-review <effort>` on every change in this stack compared with `main` (the whole slice's diff), with a focus on `<the repo's review_focus, or planning.review_focus>`. Report the findings; don't fix anything yet." `<effort>` is `medium` for a small slice (a budget of a day, 8 hours, or less) and `high` for any other. To the session of a repo with `apply_gate`, add: "Review the posted plan too, not only the code: anything destroyed or replaced, public exposure, and permissions wider than the change needs."
 
-  This is the slice's one code review. Record in the state file each PR's head commit it reviewed and the files it covered (`gh pr diff <n> -R <repo.github> --name-only`): step 4 checks the fixes against them.
+  This is the slice's one code review. Record in the state file and in the `run-slice checkpoint:` comment (step 3) each PR's head commit it reviewed and the files it covered (`gh pr diff <n> -R <repo.github> --name-only`): step 4 checks the fixes against them.
 
 ## 3. Checkpoint: the user decides
 
@@ -270,7 +270,8 @@ Then, with `planning.checkpoints: each`, wait for the user's decisions; with `lo
 
 **Everything a session reported becomes a row:** every finding, concern or odd thing in any report since the last checkpoint (pre-existing lint errors, a resource that failed to start, a flaky test), not only the review findings. Nothing stays only in a session's report, where the next slice can't find it.
 
-The `run-slice checkpoint:` comment uses one fixed table, so later steps can check it: **#**, **Item**, **Key** (the ticket, once there is one), **Decision**, **Outcome**. With `bugs.file_all`, **Decision** carries the severity ("Fix now, severity 1"). Fill **Outcome** as each item is carried out: a commit or PR for "fix now", the ticket for "file and leave" or "ticket for later", a reason for "skip". Say where deferred work goes in the table ("with PROJ-2809 (API key rotation)"), not only in prose.
+The `run-slice checkpoint:` comment uses one fixed table, so later steps can check it: **#**, **Item**, **Key** (the ticket, once there is one), **Decision**, **Outcome**. With `bugs.file_all`, **Decision** carries the severity ("Fix now, severity 1"). Fill **Outcome** as each item is carried out: a commit or PR for "fix now", the ticket for "file and leave" or "ticket for later", a reason for "skip". Say where deferred work goes in the table ("with PROJ-2809 (API key rotation)"), not only in prose. Under the table, list each PR's reviewed head commit and the files step 2's review covered, so step 4's check and a resume on another machine can read them.
+
 
 ## 4. Fix
 
