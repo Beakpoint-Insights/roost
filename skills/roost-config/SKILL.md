@@ -136,6 +136,8 @@ With `bugs.file_all` (default `true`), every finding is filed as a bug with its 
 - a severity in `bugs.fix_now_severities` (default `[0, 1, 2]`) is **fixed now**, test-first, by the session that owns the code;
 - any other severity is **filed and left**: its ticket is where it goes.
 
+Give each finding's decision in those words, "file it, severity 1, fix now" or "file it, severity 4, leave it". When a run can't reach the tracker or the sessions, say so once, in one line, and still give each finding its decision; don't restate the decisions as things that didn't happen ("no bug filed"), which reads as the finding not being filed.
+
 Log each of those choices as a decision in the decisions log (`run-slice`, "Checkpoints: decide, log, review"), with the severity as its reason. With `planning.checkpoints: each`, the team has asked to decide every checkpoint: the severity gives the recommendation, and the user still decides. A finding already filed (search first) gets its severity checked, not a second ticket. A row that changes scope (dropping an acceptance criterion) is still a real stop, whatever its severity.
 
 With `false`, the skill's own rule applies (`run-slice` step 3's: fix what the slice introduced or what blocks the goal; ticket the rest), and findings are filed only when they're ticketed.
