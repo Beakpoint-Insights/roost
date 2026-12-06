@@ -86,7 +86,7 @@ Pick up at the first step that isn't done:
 - **A repo done:** go on to the next repo in order (after getting the stack ready, if a later repo depends on it).
 - **Every kickoff done:** start at step 2 (Check). Test verification and code review are safe to run again.
 - **Mid-checkpoint or mid-fix:** use the decisions in the state file. Show them to the user before acting on them again, since they may have changed their mind.
-- **The slice's session is gone** (with `fresh_per_slice`, on a resume at step 2 or later, and `ListAgents` doesn't show it): that's not a blocker. Start a fresh session for the slice in that repo (step 0, named as usual), and send it the repo's kickoff comment, the branch, and "resuming STORY at step <n>", so it picks up from the branch instead of building the kickoff again.
+- **The slice's session is gone** (with `fresh_per_slice`, on a resume at step 2 or later, and `ListAgents` doesn't show it): that's not a blocker. Start a fresh session for the slice in that repo (step 0, named as usual), and once its check passes, send it the same brief as any kickoff (step 0, item 3: the `run-slice:` first line, the kickoff comment, the Carry-over comment, the branch and the report request) plus "resuming STORY at step <n>", so it picks up from the branch instead of building the kickoff again.
 
 A session opened fresh after a stop knows nothing about this run. Every message you send already stands alone, so that's fine; but say in the first message that you're resuming STORY at a given step.
 
