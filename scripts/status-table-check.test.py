@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(ROOT, "hooks", "status_table_check.py")
@@ -48,10 +49,14 @@ def fixture(name):
     return os.path.join(FIXTURES, name)
 
 
+def new_session():
+    return "test-" + uuid.uuid4().hex
+
+
 def run_hook(message=None, transcript=GATED, raw=None, **extra):
     """Runs the hook. Returns (exit code, parsed stdout or None, stderr)."""
     if raw is None:
-        data = {"session_id": "test-session", "hook_event_name": "Stop", "cwd": tempfile.gettempdir(), "stop_hook_active": False}
+        data = {"session_id": new_session(), "hook_event_name": "Stop", "cwd": tempfile.gettempdir(), "stop_hook_active": False}
         if transcript is not None:
             data["transcript_path"] = transcript if os.path.isabs(transcript) else fixture(transcript)
         if message is not None:
@@ -137,8 +142,24 @@ class HookTest(unittest.TestCase):
 
     # Block once: never when a Stop hook is already continuing the turn.
 
-    def test_stop_hook_active_passes(self):
-        self.assertPasses("No table here.", stop_hook_active=True)
+    def test_stop_hook_active_after_its_own_block_passes(self):
+        session = new_session()
+        self.assertBlocks("No table here.", session_id=session)
+        self.assertPasses("Still no table.", session_id=session, stop_hook_active=True)
+
+    def test_stop_hook_active_after_another_hooks_block_still_checks(self):
+        # Another Stop hook (the bare-ticket check) blocked; this one hasn't yet.
+        self.assertBlocks("No table here.", session_id=new_session(), stop_hook_active=True)
+        self.assertPasses(TABLE, session_id=new_session(), stop_hook_active=True)
+
+    def test_a_new_stop_forgets_the_last_block(self):
+        session = new_session()
+        self.assertBlocks("No table here.", session_id=session)
+        self.assertPasses(TABLE, session_id=session)
+        self.assertBlocks("No table here.", session_id=session, stop_hook_active=True)
+
+    def test_stop_hook_active_without_session_passes(self):
+        self.assertPasses("No table here.", session_id=None, stop_hook_active=True)
 
     # Gating: only a session running an orchestrator skill is checked.
 
