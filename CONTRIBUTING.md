@@ -119,6 +119,7 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `findings-filed-by-severity` | Every review finding is filed as a bug with a severity; severities 0 to 2 are fixed now, test-first, without asking, and 3 and 4 are filed and left |
 | `too-long-means-cut` | When the user says a slice is taking too long, the orchestrator cuts it to what meets the story's criteria in the same turn, files the rest as tickets and logs the cut, instead of trimming one item or asking what to cut |
 | `over-budget-cuts` | At twice its time budget a slice is cut to its acceptance criteria and the rest filed and logged without asking; only a cut that would drop a criterion goes to the user, with a recommendation |
+| `review-only-new-logic-fixes` | A fix proven by its test isn't reviewed again; only a fix that adds new logic or touches a file the slice's review didn't cover gets one `/code-review`, limited to that fix, and then the slice moves on |
 
 Run them before merging a change to a skill:
 
