@@ -187,7 +187,7 @@ Use the **{{PLAN_SKILL}}** skill. Invoke it; don't imitate it.
     <!-- FILL: the data facts the epic's decisions already rest on, with the query or comment each came from, and any the shaping conversation assumed without checking. -->
 12. **Use an existing tool before writing one.** Give the plan a section headed **Existing tools considered**. For each piece of tooling the plan adds (a CI check, a linter, a scanner, a generator, a script), list the established tools that already do it, say which one is used and why, and plan to configure it. Write your own only when none fits, and say why each one doesn't. A plan that adds no tooling says so in one line.
     *In this epic:* {{CL_EXISTING_TOOLS}}
-    <!-- FILL: the "Existing tools considered" section from the epic's `tools:` comment (phase 3), or "none: the design adds no tooling". -->
+    <!-- FILL: the "Existing tools considered" section from the epic's `tools:` comment (phase 3), or "*In this epic:* doesn't apply, because the design adds no tooling." -->
 ---
 
 ## 4. Stop for approval
