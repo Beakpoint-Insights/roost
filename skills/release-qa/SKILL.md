@@ -1,6 +1,6 @@
 ---
 name: release-qa
-description: QA an epic before release on the local environment. Check the environment without changing it, run the browser e2e suite and sort every failure, do exploratory testing in a real browser, file reproduced bugs in the tracker, and give a release call. Use when the user asks for release QA, a bug-hunting pass, or "is this epic ready to release".
+description: QA an epic before release on the local environment. Check the environment without changing it, run the browser e2e suite and sort every failure, do exploratory testing in a real browser through subagents that judge the screenshots and report in text, file reproduced bugs in the tracker, and give a release call. Use when the user asks for release QA, a bug-hunting pass, or "is this epic ready to release".
 ---
 
 # Release QA
@@ -56,7 +56,13 @@ Use the Playwright browser tools against the app services in `stack.services`. C
 
 Write charters from the epic's flows, highest release risk first: the new-user path, wrong-identity and error paths, deep links and old URLs, password and session flows, invitations, roles, and logout. Always include general hygiene on every screen the epic touches: console errors, failed network calls, redirect loops, layout at phone width, keyboard-only use, and error messages a normal person could understand. Go off-charter when something looks odd.
 
+**Run the charters in subagents, so screenshots stay out of this session.** A screenshot read here rides along on every later turn. Give each charter, or a small batch of related ones, to a subagent with the `Agent` tool, one at a time (they share the browser). It sees nothing of this conversation, so its brief holds everything: the charters, the app's URLs from `stack.services`, the account pattern, the intended behaviour (the epic's flow table, or the story's prototype screen and states), the hygiene checks above, and step 4 of this skill with the epic key, the run's label and the environment (flags, branches and SHAs), so it files the bugs itself. End the brief with: "Take, read and judge the screenshots yourself. Return text only, never an image: what you checked for each charter, what failed, the bugs you filed or commented on (key, summary, severity, and each one's test), anything odd that wasn't a bug, and the path of every screenshot you took." Its report is what this session uses for the report (step 5).
+
+**Never read a full-size screenshot in this session.** When you must look at one yourself (to settle a doubt about a subagent's report, say), shrink a copy and read only the copy: `python3 <this skill's folder>/scripts/shrink_image.py <screenshot> [<copy>]` makes one 800 px on its long side with whichever of `sips`, ImageMagick or Pillow is installed, and prints the copy's path. If it says none is installed, don't read the image: ask a subagent to look at it and describe it. If this session can't start subagents, run the charters yourself and shrink every screenshot before you read it.
+
 ## 4. File bugs
+
+Step 3's subagents file the bugs their charters find, by this step, and report the keys. A screenshot goes into a bug as a file, by its path: attaching it doesn't mean reading it, and this session never reads a full-size one (step 3).
 
 Before filing, search for duplicates: the epic's existing bugs and a text search on the symptom. If one exists, comment with the new evidence instead. If a closed bug is back, file a new one linked as "relates to" and call it a regression.
 
