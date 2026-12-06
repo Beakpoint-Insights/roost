@@ -1,0 +1,14 @@
+version: 1
+team:
+  name: Fixture
+tracker:
+  kind: "jira"
+  jira:
+    site: example.atlassian.net
+    project: 'ACME'
+repos:
+  - name: api
+    jira:
+      project: OTHER
+tickets:
+  name_with_summary: true

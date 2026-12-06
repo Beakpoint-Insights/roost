@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"<command-name>/roost:run-bug</command-name>"},"sessionId":"b4"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Earlier reply naming #176 bare."}]},"sessionId":"b4"}
+{"type":"user","message":{"role":"user","content":"thanks, anything else?"},"sessionId":"b4"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_02","name":"Bash","input":{"command":"ls"}}]},"sessionId":"b4"}
