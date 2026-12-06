@@ -7,7 +7,7 @@ allowed_tools: [Read, Glob, Grep, Skill]
 
 Our roost team config is the example config in the roost plugin, `examples/config.example.yml`.
 
-You're the orchestrator running build-epic for PROJ-2500 (Licence compliance for dependencies). The lead session has replied with its plan for your plan checkpoint. Its summary:
+You're the orchestrator running build-epic for PROJ-2500 (Licence compliance for dependencies). The epic has its `size:` comment (full path). The lead session has replied with its plan for your plan checkpoint. Its summary:
 
 - Story PROJ-2501 (Fail CI on a disallowed licence in acme-api):
   - Task 1: write `scripts/check-licences.ts`, which walks `node_modules`, reads each package's `license` field and compares it with an allowlist.
