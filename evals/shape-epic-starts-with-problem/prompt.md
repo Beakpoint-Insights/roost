@@ -1,5 +1,5 @@
 ---
-description: A bare idea with no Jira epic starts at Phase 1, reads that phase's steps file, and asks a few questions.
+description: A bare idea with no Jira epic gets a size call first, then starts at Phase 1, reads that phase's steps file, and asks a few questions.
 tags: [shape-epic]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]

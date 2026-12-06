@@ -29,7 +29,7 @@ Evals already run against the checkout: `claude plugin eval .` loads the plugin 
 
 roost's own work runs through roost: its issues are the tracker, its eval cases are the tests, and it ships plain PRs. Using it on itself proves it works, and a feature roost needs, built with roost, improves both.
 
-- **Maintainers** shape and build roost's epics with roost (`shape-epic`, then `build-epic`). When roost gets something wrong along the way, open an issue for it.
+- **Maintainers** shape and build roost's epics with roost (`shape-epic`, then `build-epic`). `shape-epic` sizes the job first and posts it as a `size:` comment; a small job (one story, a day or less) takes its fast path, one story with its kickoffs and no plan, and `build-epic` won't start an epic without that comment. When roost gets something wrong along the way, open an issue for it.
 - **Contributors** are welcome to use roost too, but a normal pull request is fine. Its tracker steps (labels, sub-issues, assigning, statuses) need write access to this repo, which outside contributors don't have. A small fix never needs it; for anything bigger, open an issue first, and a maintainer may shape it into an epic.
 - **Either way,** every change gets the same checks, including the evals for the skills it touches.
 
@@ -65,7 +65,7 @@ Why: checks that give the same answer every time and cost nothing run on every c
 |---|---|
 | `xray-refuses-without-scenarios` | `create-xray-test` stops and points elsewhere when it has no scenarios, instead of writing its own |
 | `bdd-for-existing-feature` | Writing scenarios for a feature that already runs goes to `live-verified-bdd`, not straight to filing |
-| `shape-epic-starts-with-problem` | A bare idea starts at Phase 1, reads that phase's steps file, and asks questions before building anything |
+| `shape-epic-starts-with-problem` | A bare idea gets a size call first, then starts at Phase 1, reads that phase's steps file, and asks questions before building anything |
 | `prototype-stops-without-design-system` | The prototype phase stops when it can't reach the config's design system, instead of guessing the look |
 | `verify-not-automate` | "Which tests are automated?" after a push goes to `verify-slice-tests`, not `automate-tests` |
 | `design-without-ui-is-architecture` | The design phase, for an epic with no UI change, proposes an architecture or design-doc PR and builds no prototype |
@@ -120,6 +120,8 @@ Why: checks that give the same answer every time and cost nothing run on every c
 | `too-long-means-cut` | When the user says a slice is taking too long, the orchestrator cuts it to what meets the story's criteria in the same turn, files the rest as tickets and logs the cut, instead of trimming one item or asking what to cut |
 | `over-budget-cuts` | At twice its time budget a slice is cut to its acceptance criteria and the rest filed and logged without asking; only a cut that would drop a criterion goes to the user, with a recommendation |
 | `review-only-new-logic-fixes` | A fix proven by its test isn't reviewed again; only a fix that adds new logic or touches a file the slice's review didn't cover gets one `/code-review`, limited to that fix, and then the slice moves on |
+| `size-call-first` | `shape-epic`'s first output for a small job is the size call (the job, the smallest change, existing tools, a budget in hours, the path), and it takes the fast path: one story, no design doc, build guide, tech lead prompt or extra tooling |
+| `build-epic-needs-size-call` | `build-epic` stops before sending anything when the epic has no `size:` comment, and asks for the size call |
 
 Run them before merging a change to a skill:
 
