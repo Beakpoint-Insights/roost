@@ -5,7 +5,7 @@ description: Orchestrate one slice (story) from kickoff to done by driving one C
 
 # Run Slice
 
-You coordinate. Other Claude sessions do the work, one per repo in the config's `repos` (for example the **API session** and the **UI session**). You never edit, build or run tests in any repo yourself. Everything happens through `SendMessage`.
+You coordinate. Other Claude sessions do the work, one per repo in the config's `repos` (for example the **API session** and the **UI session**). You never edit, build or run tests in any repo yourself. Everything happens through `SendMessage`, with one exception: with `planning.sessions: fresh_per_slice` (the default), you start each slice's sessions with `claude --bg` and stop them with `claude stop` (step 0).
 
 **First, load the team config with `roost-config`.** This skill uses `repos`, `stack`, `tracker`, `tests`, `vcs`, `planning.review_focus`, `planning.sessions` and `team.state_dir`. "Each repo, in order" means the `repos` list by `order`.
 
