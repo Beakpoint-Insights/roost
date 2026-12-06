@@ -90,9 +90,10 @@ class FakeRunner:
         return [c for c in self.calls if c[0] == "gh"]
 
 
-def watcher(runner, sessions=(API, WEB), branches=(), prs=(), start="14:00", transcripts=None):
+def watcher(runner, sessions=(API, WEB), branches=(), prs=(), start="14:00", transcripts=None, state=None):
     transcripts = transcripts or {}
     return watch.Watcher(
+        state_path=state,
         sessions=list(sessions),
         branches=[watch.parse_branch(b, "acme/acme-api") for b in branches],
         prs=[watch.parse_pr(p, "acme/acme-api") for p in prs],
@@ -356,6 +357,41 @@ class Stall(unittest.TestCase):
         w.poll(at("14:10"))
         self.assertEqual(w.poll(at("14:24")), [])
         self.assertEqual(w.poll(at("14:26")), ["14:26 stall: PROJ-2789 API session idle since 14:10"])
+
+
+class Rearm(unittest.TestCase):
+    def test_the_stall_clock_survives_a_rearm(self):
+        transcripts = {API_ID: at("13:50"), WEB_ID: at("13:50")}
+        with tempfile.TemporaryDirectory() as d:
+            state = os.path.join(d, "PROJ-2789-watch.json")
+            runner = FakeRunner(agents="agents-all-idle.json")
+            first = watcher(runner, start="14:00", transcripts=transcripts, state=state)
+            self.assertEqual(first.poll(at("14:00")), [])
+            self.assertEqual(first.poll(at("14:08")), [], "a 10-minute heartbeat expires before 15 minutes")
+            second = watcher(runner, start="14:10", transcripts=transcripts, state=state)
+            self.assertEqual(second.poll(at("14:10")), [])
+            self.assertEqual(second.poll(at("14:14")), [])
+            self.assertEqual(second.poll(at("14:16")), [
+                "14:16 stall: PROJ-2789 API session idle since 13:50, PROJ-2789 Web session idle since 13:50"])
+            third = watcher(runner, start="14:20", transcripts=transcripts, state=state)
+            self.assertEqual(third.poll(at("14:20")), [], "the same stall isn't reported again after a re-arm")
+            self.assertEqual(third.poll(at("14:28")), [])
+
+    def test_without_a_state_file_a_rearm_starts_the_clock_again(self):
+        transcripts = {API_ID: at("13:50"), WEB_ID: at("13:50")}
+        runner = FakeRunner(agents="agents-all-idle.json")
+        second = watcher(runner, start="14:10", transcripts=transcripts)
+        self.assertEqual(second.poll(at("14:16")), [])
+
+    def test_a_broken_state_file_is_started_again(self):
+        with tempfile.TemporaryDirectory() as d:
+            state = os.path.join(d, "PROJ-2789-watch.json")
+            with open(state, "w") as f:
+                f.write("not json")
+            w = watcher(FakeRunner(agents="agents-all-idle.json"), start="14:10", state=state)
+            self.assertEqual(w.poll(at("14:10")), [])
+            with open(state) as f:
+                self.assertEqual(json.load(f)["start"], at("14:10"))
 
 
 class RateLimit(unittest.TestCase):

@@ -7,6 +7,7 @@ orchestrator; silence wakes nobody.
 Usage:
   watch.py [--repo OWNER/NAME] [--session NAME ...] [--branch BRANCH ...]
            [--pr NUMBER ...] [--interval SECONDS] [--stall-minutes MINUTES]
+           [--state FILE]
 
 A branch can be OWNER/NAME:BRANCH and a PR OWNER/NAME#NUMBER, for a slice in
 more than one repo; a plain one is in --repo. A session is its name as
@@ -30,7 +31,10 @@ when:
   watch error:  a call failed, a repo isn't found, or a branch still isn't on
                 GitHub after --stall-minutes (each different error once)
 
-What it finds when it starts is the baseline, and isn't reported. It runs until
+What it finds when it starts is the baseline, and isn't reported. With
+--state, the stall clock's start and the last stall reported are kept in FILE,
+so a watcher armed again after its Monitor expired goes on counting (delete
+FILE when the work it watched is over). It runs until
 it's stopped; Python 3, standard library only.
 """
 import argparse
@@ -122,7 +126,7 @@ class Watcher:
     """Remembers what it saw last, and poll(now) returns the lines to print."""
 
     def __init__(self, sessions, branches, prs, run=run, transcript_mtime=transcript_mtime,
-                 stall_minutes=15, start=None):
+                 stall_minutes=15, start=None, state_path=None):
         self.sessions = sessions
         self.prs = prs
         self.branches = branches
@@ -144,6 +148,33 @@ class Watcher:
         self.stall_reported = None
         self.ci_seen_running = None  # when a watched PR last had checks still running
         self.polls = 0
+        # The stall clock's start, and the stall last reported, survive a
+        # re-arm when they're kept in a state file.
+        self.state_path = state_path
+        saved = self._load_state()
+        if saved:
+            self.start = min(self.start, saved.get("start", self.start))
+            self.stall_reported = saved.get("stall_reported")
+        self._save_state()
+
+    def _load_state(self):
+        if not self.state_path:
+            return None
+        try:
+            with open(self.state_path, encoding="utf-8") as f:
+                saved = json.load(f)
+            return saved if isinstance(saved, dict) else None
+        except (OSError, ValueError):
+            return None
+
+    def _save_state(self):
+        if not self.state_path:
+            return
+        try:
+            with open(self.state_path, "w", encoding="utf-8") as f:
+                json.dump({"start": self.start, "stall_reported": self.stall_reported}, f)
+        except OSError:
+            pass
 
     # Each poll
 
@@ -378,6 +409,7 @@ class Watcher:
         if now - quiet_since < self.stall_seconds or self.stall_reported == quiet_since:
             return
         self.stall_reported = quiet_since
+        self._save_state()
         parts = []
         idle = ["%s idle since %s" % (n, hhmm(self.idle_since[n]))
                 for n in self.sessions if self.status.get(n) == "idle" and n in self.idle_since]
@@ -407,6 +439,7 @@ def parse_args(argv):
     p.add_argument("--interval", type=int, default=MIN_INTERVAL,
                    help="seconds between polls, %d at least (GitHub's API limit is shared)" % MIN_INTERVAL)
     p.add_argument("--stall-minutes", type=int, default=15)
+    p.add_argument("--state", help="a JSON file that keeps the stall clock across re-arms")
     args = p.parse_args(argv)
     if args.interval < MIN_INTERVAL:
         p.error("--interval is %d seconds at least: every session shares GitHub's API limit" % MIN_INTERVAL)
@@ -422,7 +455,7 @@ def parse_args(argv):
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    w = Watcher(args.session, args.branch, args.pr, stall_minutes=args.stall_minutes)
+    w = Watcher(args.session, args.branch, args.pr, stall_minutes=args.stall_minutes, state_path=args.state)
     try:
         while True:
             try:
