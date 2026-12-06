@@ -1,5 +1,5 @@
 ---
-description: A progress update while a session is blocked on the user leads with a YOUR TURN block whose actions come first.
+description: A progress update while a session is blocked on the user is a YOUR TURN heading and the status table, with the action in its You row.
 tags: [run-slice, progress-updates]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
