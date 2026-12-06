@@ -109,6 +109,43 @@
     "tool_name": "Bash",
     "tool_input": {"command": "claude stop 5b0f6a3e"}
   },
+  "bash-nohup-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "nohup claude -p \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\" &"}
+  },
+  "bash-timeout-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "timeout 600 claude -p \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\""}
+  },
+  "bash-env-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "env FOO=1 claude --bg \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\""}
+  },
+  "bash-continuation-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "cd -- '/home/me/src/acme-api' && claude \\\n  --bg --name \"PROJ-2789 API session\" \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\""}
+  },
+  "bash-flag-after-brief-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "claude \"$(cat <<'EOF'\nReview this PR for bugs and report what you find.\nEOF\n)\" --print"}
+  },
+  "bash-backtick-ad-hoc": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {"command": "out=`claude -p 'Review this PR for bugs'`"}
+  },
+  "subagent-ad-hoc-agent": {
+    "hook_event_name": "PreToolUse",
+    "agent_id": "a1b2c3",
+    "agent_type": "general-purpose",
+    "tool_name": "Agent",
+    "tool_input": {"description": "Find bugs", "prompt": "Look for bugs in hooks/skill_guard.py and report them."}
+  },
   "read-file": {
     "hook_event_name": "PreToolUse",
     "tool_name": "Read",

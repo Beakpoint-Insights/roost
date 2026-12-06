@@ -159,6 +159,29 @@ class GuardTest(unittest.TestCase):
     def test_bash_claude_without_a_prompt_passes(self):
         self.assertPasses("bash-claude-stop")
 
+    def test_bash_after_a_prefix_word_is_checked(self):
+        for case in ("bash-nohup-ad-hoc", "bash-timeout-ad-hoc", "bash-env-ad-hoc"):
+            with self.subTest(case=case):
+                self.assertDenies(case)
+
+    def test_bash_with_a_line_continuation_is_checked(self):
+        self.assertDenies("bash-continuation-ad-hoc")
+
+    def test_bash_with_the_flag_after_the_brief_is_checked(self):
+        self.assertDenies("bash-flag-after-brief-ad-hoc")
+
+    def test_bash_in_backticks_is_checked(self):
+        self.assertDenies("bash-backtick-ad-hoc")
+
+    # Inside a subagent, the hook gets the parent's transcript; the parent's
+    # brief to the subagent was already checked, so the subagent's calls pass.
+
+    def test_subagent_calls_pass(self):
+        self.assertPasses("subagent-ad-hoc-agent")
+
+    def test_bare_slash_command_gates(self):
+        self.assertDenies("agent-ad-hoc-review", "transcript-bare-slash-command.jsonl")
+
 
 class AfterCompactTest(unittest.TestCase):
     def test_gated_compaction_gives_the_reload_context(self):
