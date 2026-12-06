@@ -39,7 +39,7 @@ Five lines, one each:
 
 - **Job:** what the user will see when it's done, in their words.
 - **Smallest change:** the least work that does that job, in which repos.
-- **Existing tools:** what already does it, or most of it (a framework API, a library, a feature the app has), and whether the change uses it. For tooling (a CI check, a linter, a scanner, a generator, a script), the established tool the change configures, not one it writes, as in phase 3's "Existing tools considered". "None found" when you looked and found none, saying where you looked.
+- **Existing tools:** what already does it, or most of it (a framework API, a library, a feature the app has), and whether the change uses it. For tooling the job needs (a CI check, a linter, a scanner, a generator, a script), the established tool the change configures, not one it writes, as in phase 3's "Existing tools considered". Tooling the job doesn't need is a follow-up ticket, not part of the job. "None found" when you looked and found none, saying where you looked.
 - **Budget:** hours for the whole job, as a number.
 - **Path:** fast or full. **Fast** when the job is one story with a budget of 8 hours or less; **full** otherwise.
 
