@@ -1,6 +1,6 @@
 ---
 name: roost-config
-description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool, and state the team's standing rules every skill follows (each ticket written for a person is named with its summary; every finding is filed as a bug with a severity from 0 to 4, and, by default, severities 0 to 2 are fixed now). Every other roost skill uses this first, before it reads or changes anything. Use it directly when the user asks "what does roost know about our setup?" or "which config is roost using?".
+description: Load the team's roost config (which tracker, which repos and sessions, the local stack's commands, branching rules, deploy and design details) and the adapter notes for its tracker and test tool, and the team's standing rules the other skills follow (naming tickets with their summaries, and a severity for every bug). It runs no work itself. Deciding a checkpoint's findings is run-slice's and build-epic's, and filing bugs is the job of the skill that finds them. Every other roost skill uses this first, before it reads or changes anything. Use it directly when the user asks "what does roost know about our setup?" or "which config is roost using?".
 user-invocable: false
 ---
 
@@ -118,7 +118,7 @@ With `false`, bare keys are allowed.
 
 ### Severity
 
-Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets one severity on this scale: a single number with its one-line reason, not a range or "at least". Pick the most likely; it can change when the fixing session learns more. The labels and definitions are the ones teams use in their trackers:
+The skills that find problems (`run-slice`, `build-epic`, `review-epic`, `release-qa`, `bug-bash`, `run-bug`) apply this; to decide a checkpoint's findings, use the skill that runs the checkpoint, with this section as its rule. Every problem a skill finds (a review finding, an exploratory or QA bug, a concern a session reported) gets one severity on this scale: a single number with its one-line reason, not a range or "at least". Pick the most likely; it can change when the fixing session learns more. The labels and definitions are the ones teams use in their trackers:
 
 | Severity | Label | Means |
 |---|---|---|
@@ -128,7 +128,7 @@ Every problem a skill finds (a review finding, an exploratory or QA bug, a conce
 | 3 | `severity:3-low` | Small annoyance, UI/UX glitch, or minor error with little impact on core usage. |
 | 4 | `severity:4-trivial` | Typos, misaligned text, or visual styling issues that do not affect functionality. |
 
-A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is **severity 0 or 1** when it's real: never lower.
+A security finding is judged the `triage-ticket` way (is it real, who could exploit it, how bad) and is **severity 0 or 1** when it's real: never lower. Judge it from the finding and the code; don't hold its fix for a separate triage round. The fixing session's test, written first, is what confirms it: a finding the test shows isn't real is closed with that evidence.
 
 With `bugs.file_all` (default `true`), every finding is filed as a bug with its severity label ("Severity" in the tracker adapter), under the epic, with a "relates to" link to the story (a standalone bug's fix links its own ticket instead). Then, without asking the user:
 - a severity in `bugs.fix_now_severities` (default `[0, 1, 2]`) is **fixed now**, test-first, by the session that owns the code;

@@ -248,7 +248,7 @@ Give the user one combined list, bottom line first ("2 tests need a decision, 5 
 | 2 | API review | … | 1 | Fix now |
 | 3 | UI review | … | 3 | File and leave |
 
-**With `bugs.file_all` (the default), the severity decides.** Give every finding (review findings, exploratory bugs, anything else a session reported that's a problem) a severity on the scale in `roost-config` ("Severity"), with one line on why. A real security finding, judged the `triage-ticket` way (is it real, who could exploit it, how bad), is severity 0 or 1. Give one number per finding, not a range or "at least". Then:
+**With `bugs.file_all` (the default), the severity decides.** Give every finding (review findings, exploratory bugs, anything else a session reported that's a problem) a severity on the scale in `roost-config` ("Severity"), with one line on why. A real security finding, judged the `triage-ticket` way (is it real, who could exploit it, how bad), is severity 0 or 1. Give one number per finding, not a range or "at least". Don't hold a fix-now finding for a separate triage round: send it to be fixed straight away; its failing test, written first, confirms it (a finding the test shows isn't real is closed with that evidence). Then:
 - **File every finding** as a bug with its severity, the epic as its parent and a "relates to" link to STORY (step 4 says how), before it's fixed or left. Search first, so a finding already filed isn't filed twice.
 - **A severity in `bugs.fix_now_severities`** (default 0, 1 and 2): **fix now**, test-first, without asking the user, whether or not this slice introduced it.
 - **Any other severity:** **file and leave**. Its ticket is where it goes; it isn't fixed in this slice.
