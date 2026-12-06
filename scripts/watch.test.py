@@ -50,10 +50,12 @@ class FakeRunner:
     ("error", fixture) for a `gh` failure. Every call is kept in `calls`.
     """
 
-    def __init__(self, agents="agents-busy.json", prs=None, branches=None, rate_limit="rate-limit.json"):
+    def __init__(self, agents="agents-busy.json", prs=None, branches=None, rate_limit="rate-limit.json",
+                 missing_repos=()):
         self.agents = agents
         self.prs = prs or {}
         self.branches = branches or {}
+        self.missing_repos = set(missing_repos)
         self.rate_limit = rate_limit
         self.calls = []
 
@@ -74,6 +76,10 @@ class FakeRunner:
             return self.answer(self.prs[(repo, int(argv[3]))])
         if argv[:2] == ["gh", "api"] and argv[2] == "rate_limit":
             return 0, fixture(self.rate_limit), ""
+        if argv[:2] == ["gh", "api"] and argv[2].startswith("repos/") and argv[2].count("/") == 2:
+            if argv[2][len("repos/"):] in self.missing_repos:
+                return self.answer(("error", "gh-repo-not-found.txt"))
+            return 0, fixture("repo-acme-web.json"), ""
         if argv[:2] == ["gh", "api"] and argv[2].startswith("repos/"):
             parts = argv[2].split("/")
             repo, branch = "/".join(parts[1:3]), "/".join(parts[4:])
@@ -206,6 +212,32 @@ class Commits(unittest.TestCase):
         runner.branches[("acme/acme-web", "PROJ-2789-frontend")] = "branch-frontend.json"
         self.assertEqual(w.poll(at("14:06")), [
             "14:06 new commit: PROJ-2789-frontend (acme/acme-web) at c0ffee0"])
+
+
+class Unresolved(unittest.TestCase):
+    def test_a_repo_that_isnt_found_is_a_watch_error_once(self):
+        runner = FakeRunner(branches={("acme/acme-wb", "PROJ-2789-frontend"): ("error", "gh-not-found.txt")},
+                            missing_repos=["acme/acme-wb"])
+        w = watcher(runner, branches=["acme/acme-wb:PROJ-2789-frontend"])
+        self.assertEqual(w.poll(at("14:00")), [
+            "14:00 watch error: repo acme/acme-wb: gh: Not Found (HTTP 404); check its name"])
+        self.assertEqual(w.poll(at("14:02")), [])
+        self.assertEqual(w.poll(at("14:30")), [])
+        repo_calls = [c for c in runner.gh_calls() if c[2] == "repos/acme/acme-wb"]
+        self.assertEqual(len(repo_calls), 1, "the repo is looked up once")
+
+    def test_a_branch_still_missing_after_the_stall_time_is_a_watch_error_once(self):
+        runner = FakeRunner(agents="agents-busy.json",
+                            branches={("acme/acme-web", "PROJ-2789-frontnd"): ("error", "gh-not-found.txt")})
+        w = watcher(runner, branches=["acme/acme-web:PROJ-2789-frontnd"], start="14:00")
+        self.assertEqual(w.poll(at("14:00")), [], "a branch not pushed yet isn't an error at first")
+        self.assertEqual(w.poll(at("14:14")), [])
+        self.assertEqual(w.poll(at("14:16")), [
+            "14:16 watch error: branch PROJ-2789-frontnd (acme/acme-web) still isn't on GitHub after 15 minutes;"
+            " check its name"])
+        self.assertEqual(w.poll(at("14:18")), [])
+        repo_calls = [c for c in runner.gh_calls() if c[2] == "repos/acme/acme-web"]
+        self.assertEqual(len(repo_calls), 1, "the repo is looked up once")
 
 
 class Sessions(unittest.TestCase):

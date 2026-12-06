@@ -26,7 +26,8 @@ when:
                 counted from the latest of the watcher's start, each session's
                 transcript, the last commit and the last time checks ran
   rate limited: GitHub's API limit is used up; no gh calls until its reset
-  watch error:  a call failed (each different error once)
+  watch error:  a call failed, a repo isn't found, or a branch still isn't on
+                GitHub after --stall-minutes (each different error once)
 
 What it finds when it starts is the baseline, and isn't reported. It runs until
 it's stopped; Python 3, standard library only.
@@ -106,6 +107,11 @@ def first_line(text):
     return lines[0] if lines else "failed with no message"
 
 
+def is_not_found(text):
+    text = (text or "").lower()
+    return "404" in text or "not found" in text
+
+
 def is_rate_limit(text):
     text = (text or "").lower()
     return "rate limit" in text or "http 429" in text
@@ -131,6 +137,8 @@ class Watcher:
         self.pr_state = {}        # (repo, number) -> its last answer, trimmed
         self.checks_done = set()  # (repo, number, sha, check runs) whose final results are known
         self.errors = set()
+        self.repos = {}           # repo -> whether it answers
+        self.missing = {}         # (repo, branch) -> when first not found
         self.paused_until = 0
         self.stall_reported = None
         self.ci_seen_running = None  # when a watched PR last had checks still running
@@ -307,14 +315,35 @@ class Watcher:
             parts.append("%d skipped" % skipped)
         return ", ".join(parts)
 
+    def _repo_found(self, repo, now, lines):
+        """Whether the repo answers, looked up once: a branch that isn't found
+        in a repo that is may just not be pushed yet."""
+        if repo not in self.repos:
+            out, err = self._gh(["gh", "api", "repos/%s" % repo], now, lines)
+            if out is None and is_rate_limit(err):
+                return False
+            self.repos[repo] = out is not None or not is_not_found(err)
+            if not self.repos[repo]:
+                self._error(lines, "repo %s: %s; check its name" % (repo, first_line(err)))
+        return self.repos[repo]
+
     def _poll_branch(self, repo, branch, now, lines):
+        if self.repos.get(repo) is False:
+            return
         out, err = self._gh(["gh", "api", "repos/%s/branches/%s" % (repo, quote(branch, safe="/"))], now, lines)
         if out is None:
-            if "404" in (err or "") or "not found" in (err or "").lower():
+            if is_not_found(err):
+                if not self._repo_found(repo, now, lines):
+                    return
                 self._moved((repo, branch), None, lines, "")
+                since = self.missing.setdefault((repo, branch), now)
+                if now - since >= self.stall_seconds:
+                    self._error(lines, "branch %s (%s) still isn't on GitHub after %d minutes; check its name"
+                                % (branch, repo, self.stall_seconds // 60))
             elif not is_rate_limit(err):
                 self._error(lines, "branch %s (%s): %s" % (branch, repo, first_line(err)))
             return
+        self.missing.pop((repo, branch), None)
         try:
             commit = json.loads(out)["commit"]
             head = (commit["sha"], iso_time(commit["commit"]["committer"]["date"]))
