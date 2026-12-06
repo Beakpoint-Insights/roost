@@ -29,10 +29,10 @@ Read everything first; decide nothing yet. Don't trust that the slice recorded e
   Include anything the epic's **Carry-over** comment already lists as "next slice" for DONE that wasn't done.
 - **Compare them.** Each difference is a possible record gap:
   - **A ticket only the wide search finds** is a candidate, not a fact: it shares the epic and the dates, but may belong to other work. Don't change it yet. It goes in step 2's table with "From this slice?" for the user to confirm, and is linked to DONE only if they do.
-  - **A checkpoint row with no outcome, or a "ticket for later" with no ticket:** put it in step 2's table; don't create the ticket until the user has seen it.
+  - **A checkpoint row with no outcome, or a "ticket for later" with no ticket:** put it in step 2's table. With `planning.checkpoints: each`, don't create the ticket until the user has seen it; with `log_and_review`, step 2 decides it by recommendation, creates the ticket and logs it.
   - **A ticket already linked to DONE but missing its parent or Components:** set them now; it's DONE's ticket either way (see "Set or clear a parent" in the tracker adapter).
 
-  A concern that only ever lived in a session's report can't be found from the tracker. Step 2 asks the user about anything run-slice's state file mentions that has no tracker record.
+  A concern that only ever lived in a session's report can't be found from the tracker. Anything run-slice's state file mentions that has no tracker record goes in step 2's table: with `each`, step 2 asks the user about it; with `log_and_review`, it's decided by recommendation and logged.
 - **Every test in the epic:** each story's tests in EPIC so far ("A story's tests"), and each one's state: marked automated ("Mark a test automated"), closed by a manual run ("Manual tests"), or neither, leaving out retired tests (the tests adapter's "Retire a test").
 - **The stacks:** every PR for EPIC in each repo, its head, its base, and each check's newest completed result (`gh pr view <n> -R <repo.github> --json statusCheckRollup`; ignore runs a newer push cancelled).
 - **Plan changes:** commits on the plan branch since the slice started, and the decisions recorded in `<team.state_dir>/DONE.md` if it exists.
