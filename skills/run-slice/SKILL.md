@@ -286,7 +286,7 @@ The `run-slice checkpoint:` comment uses one fixed table, so later steps can che
 
 Skip this step when the slice changes no UI (its story names no prototype screen), or the config has no e2e repo: its tests, its acceptance criteria and, for a repo with `apply_gate`, the fresh plan after the apply, are its checks. Otherwise, ask the e2e repo's session to do exploratory testing of **this slice only**, using `release-qa` steps 3 and 4, after loading the data the slice's screens need with `stack.test_data` if the config has it (local stack only): charters from STORY's prototype screen and states, in a real browser, filing only bugs it reproduced, as Bugs under the epic with Components set and, with `bugs.file_all`, a severity, each behaviour bug with the test that would catch it (`release-qa` step 4 says how). It shouldn't run the whole e2e suite or give a release call.
 
-New bugs go back to step 3 (with `bugs.file_all`, fixed now or left by their severity; decided and logged, or the user's decision with `each`), then the fix-now ones to `bug-bash` in the session that owns each one.
+New bugs go back to step 3 (with `bugs.file_all`, fixed now or left by their severity; decided and logged, or the user's decision with `each`), then the fix-now ones to `bug-bash` in the session that owns each one, with step 4's fix report asked for. Those fixes follow step 4's rule like any other: you check their files, and only one that adds new logic or touches a file outside the reviewed diff is reviewed.
 
 ## 6. Done for this slice?
 
@@ -299,7 +299,8 @@ Loop through steps 2 to 5 until all of these are true:
 - **Without stacking,** last: once everything else here holds, ask the user to merge the slice's PRs, naming each in Release order, and check each merged. The story moves to ready for release only after that ("Without stacking" in `roost-config`).
 - Every repo with `apply_gate` has its plan applied and recorded for its PR's current head (or, with `when: after_merge`, for the merged commit), with a fresh plan showing no changes ("The apply gate" in `roost-config`). A fix in step 4 or a Copilot fix that changes the plan after an apply sends that repo back to the apply checkpoint (step 1) for the new plan; an earlier apply doesn't count.
 - Every PR for this slice has had a **Copilot review**, and every Copilot thread has an outcome: accepted with its fix commit, declined with a reply saying why, or older and ticketed. As soon as a slice's PRs are pushed, without waiting for CI, send each owning session `references/copilot-review.md`, word for word with the PR numbers filled in, and wait for its table. File the "older" threads as tickets yourself (epic as parent, Components, "relates to" STORY). Accepted fixes follow step 4's rule: each is proven by its test, and only one that adds new logic or touches a file outside the reviewed diff is reviewed.
-- Every fix step 4's rule sends for review (new logic, or a file outside the reviewed diff) has had that review, and its findings are decided by step 3's rule. No other fix is reviewed again.
+- Every fix step 4's rule sends for review (new logic, or a file outside the reviewed diff), step 5's `bug-bash` fixes included,
+ has had that review, and its findings are decided by step 3's rule. No other fix is reviewed again.
 - **After a cut** ("Cutting a slice"), the last two bullets change: fixes made after the cut aren't reviewed, even one step 4's rule would send for review, and a Copilot thread still open is filed as a ticket with a severity, not worked. The other bullets still hold.
 
 Before calling it done, **reconcile the record**:
