@@ -1,0 +1,25 @@
+skills/close-out-epic/SKILL.md
+  s_51d888314d6e0c::t_d3090c8d6dd28d 62
+skills/review-epic/SKILL.md
+  s_51d888314d6e0c::t_bedf56b7107e91 35
+skills/shape-epic/references/phase-3-design.md
+  s_51d888314d6e0c::t_5e2573bfc0b15a 68-75
+skills/shape-epic/references/tech-lead-prompt-template.md
+  s_51d888314d6e0c::t_bb17a67aaffbb5 181-182,252
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "27b0c772794d1d26ff58952f052dba01aea5a447",
+  "prompts": {},
+  "sessions": {
+    "s_51d888314d6e0c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e50f4c9f-bf5d-44e2-ba27-3623d7e6ee28",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alan Cox <acox@beakpointinsights.com>"
+    }
+  }
+}
