@@ -1,0 +1,19 @@
+skills/shape-epic/references/phase-3-design.md
+  s_51d888314d6e0c::t_062996869b8d93 73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d10bcc6420584d759ffdbb4093c232651ace2c8b",
+  "prompts": {},
+  "sessions": {
+    "s_51d888314d6e0c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e50f4c9f-bf5d-44e2-ba27-3623d7e6ee28",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alan Cox <acox@beakpointinsights.com>"
+    }
+  }
+}
