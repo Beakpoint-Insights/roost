@@ -65,6 +65,14 @@ Does this look right? Anything to add or cut?
 - The prototype is a communication tool, not production code. Favor clarity over engineering.
 - Include all target-state views, even if some won't be built until later slices
 
+### A real-use prototype (optional)
+
+A click-through in a browser shows the screens. It doesn't show how an interaction feels when it's used for real: live, under time pressure, with things changing. For an epic whose interaction is like that, offer a **real-use prototype** too: a throwaway build of the product, cut to the new interaction, that the user tries in the real setting before slices are planned.
+
+- **Offer it, don't require it.** Recommend one when the interaction is complex: it's used live or under time pressure, it has many states, or it's hard to judge from screenshots. Most screens aren't like that; for them, say in one line that you don't recommend one. The developer decides.
+- **Merge it, then delete it.** The prototype goes into the main branch's history like any other change, so the record of what was tried stays in git. It can change as the user tries it. Once the epic no longer needs it, a later change deletes it. Hard-coded data is fine. Say all this on its ticket.
+- **What the user finds becomes stories, not bugs.** A missing control or a confusing step is something to build, so it goes into the epic's scope (phase 4's slices), not the bug tracker.
+
 ## Architecture or design doc
 
 1. **Find where the team keeps design decisions,** and how: an architecture repo, a `docs/` folder in one of the `repos`, a wiki. Look for existing ADRs and diagrams (C4 views, deployment diagrams) and follow their format and tools. If you can't find a home, ask the user, recommending one.

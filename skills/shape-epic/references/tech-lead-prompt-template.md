@@ -178,6 +178,7 @@ Use the **{{PLAN_SKILL}}** skill. Invoke it; don't imitate it.
     - **Lifetimes:** what's cached, scoped or disposed, and can anything outlive what it depends on?
     - **Real data:** what values, volumes, duplicates and odd rows does the data it reads hold today?
     - **Cost of seeing it:** does any new metric label, log line or stored row grow with the data?
+    - **Other writers and versions:** when something else changes the same data (another user, process, client or job), or a change arrives late or out of order, which one wins, and does the result depend on the order? Can an older or newer version of whatever reads or writes this data handle what this version writes, without refusing or dropping a value it doesn't know?
 
     Then write a short pre-mortem: "This shipped and caused an incident. What was it?" Each answer that matters becomes a rule in the plan, with the test that proves it, and goes into the kickoff of the branch that owns it.
     *In this epic:* {{CL_HARD_PARTS}}
@@ -247,7 +248,7 @@ Each comment is a self-contained prompt for a separate coding agent. Write it so
 {{APPLY_GATE_ITEM}}
    <!-- FILL: for each repo the epic touches that has `apply_gate`, an item for its comments only: "**Plan and apply:** run `<apply_gate.plan>` and post the plan in the PR, again after every push that changes it. Never run `<apply_gate.apply>` yourself<, unless the orchestrator tells you {{REVIEWER}} approved that exact plan, when apply_gate.who is agent_after_approval>. The plan is applied <before the PR merges | after it merges>, and the branch is done when the apply is recorded and a fresh plan shows no changes." Delete this line if no touched repo has `apply_gate`. -->
 10. **Only ask for what the agent can do.** Don't require steps a coding agent can't do (for example attaching images to a PR). Screenshots go on the story's tracker issue, linked from the PR.
-11. **Rules and tests:** in every comment, include the checklist item 10 rules for the components this branch changes, each with a test that proves it. Comments for repos with server code must also include the checklist item 5 server-side rules, each with a test that proves it.
+11. **Rules and tests:** in every comment, include the checklist item 10 rules for the components this branch changes, each with a test that proves it. The agent writes those tests first, and sees each one fail, before writing the code that makes it pass. Comments for repos with server code must also include the checklist item 5 server-side rules, each with a test that proves it.
 12. **Failure visibility (repos with server code only):** the logs and metrics from checklist item 6 that this branch adds.
 13. **Definition of done:** the story's acceptance criteria, and that all tests pass.
 14. **Review each task as it's done. Copy this word for word:**
