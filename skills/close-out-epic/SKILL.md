@@ -59,7 +59,7 @@ Set and clear parents as the tracker adapter says ("Set or clear a parent"). Rea
 
 ## 5. Close the epic out
 
-- Keep one **Close-out** comment on EPIC, starting with the heading "Close-out": what shipped (the stories), and what was deferred, as a table of ticket (its key and summary), where it went (the follow-up epic's key and summary, or standalone), and why. Link the follow-up epic. The first run creates it; a later run (for example after release QA defers more) finds it by that heading and rewrites it in place by its ID, as the Carry-over comment is kept. Never post a second one.
+- Keep one **Close-out** comment on EPIC, starting with the heading "Close-out": what shipped (the stories), and what was deferred, as a table of ticket (its key and summary), where it went (the follow-up epic's key and summary, or standalone), and why. Link the follow-up epic. Add one line counting the epic's bugs by who found them: slice review, epic review, release QA, and the user or anyone else after that. Review findings show review working; the rest are the bugs that got past it, and that number is the one to watch from epic to epic. The first run creates it; a later run (for example after release QA defers more) finds it by that heading and rewrites it in place by its ID, as the Carry-over comment is kept. Never post a second one.
 - Update the Carry-over comment, if the epic has one, so it says nothing is left over.
 - Check that no ticket under EPIC is still open, at any depth, other than the "before release" ones being worked on, the deploy ticket with its sub-tasks, person-owned tasks, and after-release manual tests. Say the count.
 
