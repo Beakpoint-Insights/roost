@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/Beakpoint-Insights/roost/compare/roost-v1.6.1...roost-v1.7.0) (2026-12-09)
+
+
+### Features
+
+* real-use prototype option, a hard-parts row for other writers and versions, tests first ([#191](https://github.com/Beakpoint-Insights/roost/issues/191)) ([af86fa7](https://github.com/Beakpoint-Insights/roost/commit/af86fa77fe944410f882b2fcb4e55c96d8b86991))
+
 ## [1.6.1](https://github.com/Beakpoint-Insights/roost/compare/roost-v1.6.0...roost-v1.6.1) (2026-12-06)
 
 
